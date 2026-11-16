@@ -183,3 +183,74 @@ export const PROPERTY_TYPE_OPTIONS: SelectOption[] = [
   { id: '53c9ca37-82c0-4dea-a786-c7eec48fd8c6', value: PropertyType.PLOT, label: 'Plot', position: 3, color: 'gray' },
   { id: 'a90b09e8-a096-411b-911c-37302c3dc564', value: PropertyType.COMMERCIAL, label: 'Commercial', position: 4, color: 'orange' },
 ];
+
+/* ----------------------------------------------------------------------------
+ * Person — lead / client contact Lakhi fields
+ * clientType & leadSource option sets are editable in-app by Owner/Admin
+ * (questionnaire #1/#2 working defaults). Phones stored as +91XXXXXXXXXX.
+ * -------------------------------------------------------------------------- */
+export const PERSON_CLIENT_TYPE_FIELD_UID = '7b2dfb85-4f46-49ee-b068-8f8c157533ae';
+export const PERSON_LEAD_SOURCE_FIELD_UID = 'a8fab447-5c75-467b-b5eb-4335a9b8e41d';
+export const PERSON_LOCALITY_FIELD_UID = '49406917-df2c-4f66-b273-5600b252f320';
+export const PERSON_WHATSAPP_FIELD_UID = '20f63e9b-8ab3-43fc-a280-4550594bb2f2';
+export const PERSON_BUDGET_MIN_FIELD_UID = '2136ef9e-08a7-4c59-b67a-aec5e0056489';
+export const PERSON_BUDGET_MAX_FIELD_UID = '06a1774a-e2e6-4016-8f1a-b6a9de947072';
+export const PERSON_GSTIN_FIELD_UID = 'eaa632cb-1209-4891-befc-3e234a7ef1f9';
+export const PERSON_PREFERRED_LANGUAGE_FIELD_UID = '253737eb-7a02-4655-b0af-e83c1b6028a7';
+
+export enum ClientType {
+  HOMEOWNER = 'HOMEOWNER',
+  LANDLORD_INVESTOR = 'LANDLORD_INVESTOR',
+}
+
+export const CLIENT_TYPE_OPTIONS: SelectOption[] = [
+  { id: 'd334aaec-885c-480b-8d2e-09930685bc59', value: ClientType.HOMEOWNER, label: 'Homeowner', position: 0, color: 'green' },
+  { id: '1c7c8855-503f-46fc-9bc5-bbe3210af7ae', value: ClientType.LANDLORD_INVESTOR, label: 'Landlord / Investor', position: 1, color: 'blue' },
+];
+
+export enum LeadSource {
+  WEBSITE = 'WEBSITE',
+  WHATSAPP = 'WHATSAPP',
+  INSTAGRAM = 'INSTAGRAM',
+  FACEBOOK = 'FACEBOOK',
+  GOOGLE = 'GOOGLE',
+  JUSTDIAL = 'JUSTDIAL',
+  REFERRAL = 'REFERRAL',
+  WALK_IN = 'WALK_IN',
+  NOBROKER = 'NOBROKER',
+  HOUSING = 'HOUSING',
+  FLYER = 'FLYER',
+  OTHER = 'OTHER',
+}
+
+export const LEAD_SOURCE_OPTIONS: SelectOption[] = [
+  { id: 'fe5b3110-4650-43ec-ad0a-0218c9ad2cf2', value: LeadSource.WEBSITE, label: 'Website', position: 0, color: 'blue' },
+  { id: '84cd556c-6a84-4ac7-b428-b756b07f9f2b', value: LeadSource.WHATSAPP, label: 'WhatsApp', position: 1, color: 'green' },
+  { id: 'd13de98a-109c-4d7f-85ee-11282cb932d8', value: LeadSource.INSTAGRAM, label: 'Instagram', position: 2, color: 'pink' },
+  { id: '58249472-7c81-4191-a063-e35d67854713', value: LeadSource.FACEBOOK, label: 'Facebook', position: 3, color: 'sky' },
+  { id: 'e179f9aa-2694-4aa4-8a6e-a54bea10c90e', value: LeadSource.GOOGLE, label: 'Google', position: 4, color: 'red' },
+  { id: '6f9b81c2-4789-49ee-bebe-e4c88a247444', value: LeadSource.JUSTDIAL, label: 'JustDial', position: 5, color: 'orange' },
+  { id: '7f014242-4b37-4811-bccb-aee6f09e1bf0', value: LeadSource.REFERRAL, label: 'Referral', position: 6, color: 'turquoise' },
+  { id: 'e3d99e85-1cb9-43bd-af6d-a349a109ca86', value: LeadSource.WALK_IN, label: 'Walk-in', position: 7, color: 'purple' },
+  { id: 'b3edfddd-0ef3-4ecc-a85d-7a838964f077', value: LeadSource.NOBROKER, label: 'NoBroker', position: 8, color: 'yellow' },
+  { id: '3c90158c-17c7-46a2-aba5-11b5092a8424', value: LeadSource.HOUSING, label: 'Housing.com', position: 9, color: 'iris' },
+  { id: '13ed683b-9196-4268-b2f9-4e29c58f9008', value: LeadSource.FLYER, label: 'Flyer / Hoarding', position: 10, color: 'gray' },
+  { id: 'f680db86-225c-4e27-93a3-73fe3b144583', value: LeadSource.OTHER, label: 'Other', position: 11, color: 'gray' },
+];
+
+export enum PreferredLanguage {
+  TELUGU = 'TELUGU',
+  HINDI = 'HINDI',
+  ENGLISH = 'ENGLISH',
+}
+
+export const PREFERRED_LANGUAGE_OPTIONS: SelectOption[] = [
+  { id: '4e9249b6-8b7f-42de-9842-dc59a826ee11', value: PreferredLanguage.TELUGU, label: 'Telugu', position: 0, color: 'orange' },
+  { id: 'f5b450b6-f300-41e5-801c-5ff3e73744f6', value: PreferredLanguage.HINDI, label: 'Hindi', position: 1, color: 'green' },
+  { id: '0d9da7c5-da19-4771-bd75-b8bbd48992a6', value: PreferredLanguage.ENGLISH, label: 'English', position: 2, color: 'blue' },
+];
+
+/* ----------------------------------------------------------------------------
+ * Company — GSTIN for business clients / landlord companies / builders
+ * -------------------------------------------------------------------------- */
+export const COMPANY_GSTIN_FIELD_UID = '4c12280b-f261-49e1-852a-637402f10f58';
