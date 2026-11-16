@@ -254,3 +254,57 @@ export const PREFERRED_LANGUAGE_OPTIONS: SelectOption[] = [
  * Company — GSTIN for business clients / landlord companies / builders
  * -------------------------------------------------------------------------- */
 export const COMPANY_GSTIN_FIELD_UID = '4c12280b-f261-49e1-852a-637402f10f58';
+
+/* ----------------------------------------------------------------------------
+ * Call Log (new object) — one row per outbound call attempt on a lead
+ * -------------------------------------------------------------------------- */
+export const CALL_LOG_OBJECT_UID = '4eef3e10-398a-4343-a50f-40b2a71d9597';
+export const CALL_LOG_SUBJECT_FIELD_UID = 'ecc9a0fc-e0cd-4a90-8f31-c0b85947d225';
+export const CALL_LOG_OUTCOME_FIELD_UID = '2087b1ef-80f6-43fe-84c4-db106d4dd10c';
+export const CALL_LOG_ATTEMPT_NUMBER_FIELD_UID = '2f22da54-95d9-4417-9571-6d90ed9f7ae0';
+export const CALL_LOG_NOTES_FIELD_UID = '25e586bc-f0b8-405a-9fe0-910c267378cd';
+export const CALL_LOG_NEXT_ACTION_AT_FIELD_UID = '0c8b20cf-9aa3-489f-93ec-b8620280aa8e';
+export const CALL_LOG_CALLED_AT_FIELD_UID = 'df1e062d-9632-4ed5-b35a-65cd8152e307';
+
+export enum CallOutcome {
+  INTERESTED = 'INTERESTED',
+  CALL_BACK = 'CALL_BACK',
+  NOT_REACHABLE = 'NOT_REACHABLE',
+  NOT_INTERESTED = 'NOT_INTERESTED',
+}
+
+export const CALL_OUTCOME_OPTIONS: SelectOption[] = [
+  { id: '2fb80622-c583-4836-a6fe-bde64b5d66ad', value: CallOutcome.INTERESTED, label: 'Interested', position: 0, color: 'green' },
+  { id: '58641d6f-f597-40d6-8527-d882a362ce00', value: CallOutcome.CALL_BACK, label: 'Call back later', position: 1, color: 'yellow' },
+  { id: '9188a8f1-5c3d-4ea4-8e4b-2be3256efb95', value: CallOutcome.NOT_REACHABLE, label: 'Not reachable', position: 2, color: 'orange' },
+  { id: 'cea811df-0e76-4c82-ac3c-9da5adbe16fc', value: CallOutcome.NOT_INTERESTED, label: 'Not interested', position: 3, color: 'red' },
+];
+
+/* ----------------------------------------------------------------------------
+ * Call Policy (new object — Lakhi Settings) — the call rules AS DATA.
+ * One editable record; the first-call and call-policy automations read it at
+ * run time (questionnaire #3 working defaults; never hard-coded in logic).
+ * attemptIntervalDays is a comma list of day offsets, e.g. "0,1,3,5".
+ * -------------------------------------------------------------------------- */
+export const CALL_POLICY_OBJECT_UID = '8f9b8c2f-d61e-46f2-b645-52fa72352f9b';
+export const CALL_POLICY_NAME_FIELD_UID = '23afdd4e-41a9-46a6-8d26-93167a252fd7';
+export const CALL_POLICY_SLA_HOURS_FIELD_UID = '7b2adb13-cba5-4a45-acd6-90522db51e98';
+export const CALL_POLICY_CALLING_HOUR_START_FIELD_UID = '31ed5a51-c078-4ed3-8e0d-a28499e2d0c8';
+export const CALL_POLICY_CALLING_HOUR_END_FIELD_UID = 'f7c143d8-57b8-42cb-96e3-ae730533bf75';
+export const CALL_POLICY_CALLING_DAYS_FIELD_UID = '5767f939-d852-4a85-8c36-ee9cc228a761';
+export const CALL_POLICY_MAX_ATTEMPTS_FIELD_UID = 'aeac389a-dc90-4529-8b0a-2e96704d70f5';
+export const CALL_POLICY_ATTEMPT_INTERVALS_FIELD_UID = '4f990452-6f7a-4042-9236-11a25bad9732';
+export const CALL_POLICY_WHATSAPP_AFTER_ATTEMPT_FIELD_UID = '00a46919-dba8-4d4a-9ccc-d59912b45006';
+export const CALL_POLICY_LOST_AFTER_ATTEMPT_FIELD_UID = '19d68612-e069-4036-8453-e9e24ed19deb';
+export const CALL_POLICY_RE_ENGAGE_MONTHS_FIELD_UID = 'f60abe4f-7d57-4f2e-84d5-4c34739de12f';
+export const CALL_POLICY_IS_ACTIVE_FIELD_UID = '65c16ad2-23d6-489b-b816-f540e618ea8a';
+
+/* ----------------------------------------------------------------------------
+ * Relations (two-sided). The owning / many-to-one side carries the join column.
+ * -------------------------------------------------------------------------- */
+export const OPPORTUNITY_PROPERTY_FIELD_UID = 'b3aabf97-cd54-4d38-a37f-738b0b811627';
+export const PROPERTY_OPPORTUNITIES_FIELD_UID = '4eea6d70-8aef-45fb-a4eb-ba1af35ed941';
+export const CALL_LOG_OPPORTUNITY_FIELD_UID = '300a7b0a-89b3-4b1a-a483-b05e5e512b6c';
+export const OPPORTUNITY_CALL_LOGS_FIELD_UID = '3ade28fa-d1a5-4441-b7eb-8870a43e6e7c';
+export const CALL_LOG_PERSON_FIELD_UID = 'ec526926-34c3-45ad-8216-96849c42d971';
+export const PERSON_CALL_LOGS_FIELD_UID = '78b9f515-43e1-4912-ab3e-e709b23a98d7';
