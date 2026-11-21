@@ -115,3 +115,72 @@ export const PACKAGE_PROJECT_TYPE_OPTIONS: SelectOption[] = [
   { id: 'b6888322-e3c8-4fcb-ae6a-ec5db6daf458', value: PackageProjectType.SINGLE_ROOM, label: 'Single room', position: 3, color: 'purple' },
   { id: 'd142fb5e-f7a5-41d6-ad94-c0639da9856c', value: PackageProjectType.COMMERCIAL, label: 'Commercial', position: 4, color: 'gray' },
 ];
+
+/* ----------------------------------------------------------------------------
+ * Site Visit (new object) — a design / measurement visit on an opportunity.
+ * -------------------------------------------------------------------------- */
+export const SITE_VISIT_OBJECT_UID = '70f5d8b3-3d9c-455b-8e8d-25acc45ad5bc';
+export const SITE_VISIT_NAME_FIELD_UID = 'e6aeb51b-297d-4425-be11-b90302366ab1';
+export const SITE_VISIT_DATE_FIELD_UID = '782fa2a2-93d7-4977-81f5-53a9289e94b8';
+export const SITE_VISIT_STATUS_FIELD_UID = '38e588d6-e466-4fba-897a-f5c31ec13678';
+export const SITE_VISIT_NOTES_FIELD_UID = 'a5b907f1-fef8-417e-9635-2d66da009216';
+export const SITE_VISIT_SUMMARY_FIELD_UID = '98c0e249-3f33-4245-b034-9a2251f4d002';
+
+export enum SiteVisitStatus {
+  SCHEDULED = 'SCHEDULED',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+  NO_SHOW = 'NO_SHOW',
+}
+
+export const SITE_VISIT_STATUS_OPTIONS: SelectOption[] = [
+  { id: 'af590233-978d-4c54-b301-3b942874f280', value: SiteVisitStatus.SCHEDULED, label: 'Scheduled', position: 0, color: 'blue' },
+  { id: '3cea5cb5-47a0-4392-94f5-023e104ec986', value: SiteVisitStatus.COMPLETED, label: 'Completed', position: 1, color: 'green' },
+  { id: 'f8845108-b590-49de-9040-644c368309a4', value: SiteVisitStatus.CANCELLED, label: 'Cancelled', position: 2, color: 'red' },
+  { id: '230feb60-3399-4774-9ff2-ad5870b83d82', value: SiteVisitStatus.NO_SHOW, label: 'No show', position: 3, color: 'orange' },
+];
+
+export const SITE_VISIT_OPPORTUNITY_FIELD_UID = '1a965dc6-8394-402f-ba28-114af092c0a5';
+export const OPPORTUNITY_SITE_VISITS_FIELD_UID = 'a09a42cb-c573-4add-87ad-a59cc9f7ca17';
+export const SITE_VISIT_PROPERTY_FIELD_UID = '04fb2f4e-d925-4fdb-8d12-85f1a408fe34';
+export const PROPERTY_SITE_VISITS_FIELD_UID = '6627fb09-1646-47c1-9f17-7e8db9e6d519';
+export const SITE_VISIT_MEASUREMENTS_FIELD_UID = 'dec9a1e6-f5c6-4267-b5b8-3ac005c3ed13';
+
+/* ----------------------------------------------------------------------------
+ * Measurement (new object) — one structured room/item measurement on a visit.
+ * Kept structured (per room/item, numeric) so Phase-2 auto-pricing can read it.
+ * -------------------------------------------------------------------------- */
+export const MEASUREMENT_OBJECT_UID = 'e0f4053b-3eba-4ccd-b7d4-8259cb50f261';
+export const MEASUREMENT_NAME_FIELD_UID = '9f823223-6a24-406e-9227-a8f2391a5f5b';
+export const MEASUREMENT_ROOM_FIELD_UID = '5cec4c6a-9829-41d8-952e-004cf96076b4';
+export const MEASUREMENT_ITEM_TYPE_FIELD_UID = 'e2b44a2c-0494-41b1-8836-861b1fa720b5';
+export const MEASUREMENT_WIDTH_FIELD_UID = '02f218b9-7627-4eb5-b997-c7da1d9db65e';
+export const MEASUREMENT_HEIGHT_FIELD_UID = 'd31d8304-5429-4593-8518-277c881f378e';
+export const MEASUREMENT_DEPTH_FIELD_UID = '97ecce8c-6eae-4ba0-b249-c66365c6fd81';
+export const MEASUREMENT_AREA_FIELD_UID = '4896848d-19d4-465a-9bbc-f858505d262a';
+export const MEASUREMENT_RUNNING_FT_FIELD_UID = 'a60f2ba7-5a5c-4760-977f-b6e306deee7d';
+export const MEASUREMENT_QUANTITY_FIELD_UID = 'fd687242-856a-4ca3-9278-15152ea1227a';
+export const MEASUREMENT_NOTES_FIELD_UID = 'a147e76a-99dd-4edf-93ae-1fa382154235';
+export const MEASUREMENT_SITE_VISIT_FIELD_UID = '9af2f7a8-c1bb-4973-89af-2dce32581856';
+
+export enum MeasurementItemType {
+  WARDROBE = 'WARDROBE',
+  KITCHEN = 'KITCHEN',
+  TV_UNIT = 'TV_UNIT',
+  POOJA_UNIT = 'POOJA_UNIT',
+  FALSE_CEILING = 'FALSE_CEILING',
+  WALL_PANELING = 'WALL_PANELING',
+  LOOSE_FURNITURE = 'LOOSE_FURNITURE',
+  OTHER = 'OTHER',
+}
+
+export const MEASUREMENT_ITEM_TYPE_OPTIONS: SelectOption[] = [
+  { id: '95938eff-66c9-4c80-92ba-f334804abf99', value: MeasurementItemType.WARDROBE, label: 'Wardrobe', position: 0, color: 'blue' },
+  { id: '722ff92d-40bf-4d02-89bf-b3a97b0ee670', value: MeasurementItemType.KITCHEN, label: 'Kitchen', position: 1, color: 'orange' },
+  { id: '32d75116-326a-4ad7-be76-06a29beb6cbe', value: MeasurementItemType.TV_UNIT, label: 'TV unit', position: 2, color: 'purple' },
+  { id: 'cbaf467b-c129-4189-b43b-adb237f670aa', value: MeasurementItemType.POOJA_UNIT, label: 'Pooja unit', position: 3, color: 'yellow' },
+  { id: 'e497f7a6-8b35-44d1-84a5-77f45645651b', value: MeasurementItemType.FALSE_CEILING, label: 'False ceiling', position: 4, color: 'sky' },
+  { id: '81946046-b140-4f96-b610-4f45703626ce', value: MeasurementItemType.WALL_PANELING, label: 'Wall paneling', position: 5, color: 'turquoise' },
+  { id: '3089962f-80d1-4cf3-b59e-ac5effe9133d', value: MeasurementItemType.LOOSE_FURNITURE, label: 'Loose furniture', position: 6, color: 'pink' },
+  { id: 'ac4cae8d-bf6f-4737-8677-bc7fe54f979d', value: MeasurementItemType.OTHER, label: 'Other', position: 7, color: 'gray' },
+];
