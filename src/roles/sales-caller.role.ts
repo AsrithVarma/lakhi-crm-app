@@ -20,6 +20,7 @@ import {
   OPPORTUNITY_COST_TOTAL_FIELD_UID,
   OPPORTUNITY_GROSS_MARGIN_FIELD_UID,
 } from 'src/constants/m3-identifiers';
+import { GOAL_OBJECT_UID, KPI_SNAPSHOT_OBJECT_UID } from 'src/constants/m5-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -64,6 +65,8 @@ export default defineRole({
     { objectUniversalIdentifier: MEASUREMENT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: GOAL_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID, ...ro },
   ],
   fieldPermissions: [
     { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID, ...hidden },

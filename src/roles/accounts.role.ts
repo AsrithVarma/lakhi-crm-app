@@ -30,6 +30,11 @@ import {
   PROJECT_PLAN_PHASE_OBJECT_UID,
   PROJECT_PLAN_TEMPLATE_OBJECT_UID,
 } from 'src/constants/m4-identifiers';
+import {
+  AD_SPEND_OBJECT_UID,
+  GOAL_OBJECT_UID,
+  KPI_SNAPSHOT_OBJECT_UID,
+} from 'src/constants/m5-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -81,5 +86,8 @@ export default defineRole({
     { objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: PROJECT_PLAN_TEMPLATE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: PROJECT_PLAN_PHASE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: GOAL_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: AD_SPEND_OBJECT_UID, ...rw },
   ],
 });

@@ -1,0 +1,17 @@
+{
+  "_comment": "M5 default goals (FY 2026-27, #9) and ad-spend channels (#12). Targets in INR rupees or count/percent per 'unit'. Loaded by the KPI/seed function when the runtime is enabled, or entered manually. See docs/m5-default-goals-and-adspend.md.",
+  "financialYear": "2026-27",
+  "goals": [
+    { "metric": "REVENUE_BOOKED", "unit": "INR", "ownerRole": "OWNER", "annual": 12000000, "Q1": 2500000, "Q2": 2500000, "Q3": 4000000, "Q4": 3000000 },
+    { "metric": "REVENUE_COLLECTED", "unit": "INR", "ownerRole": "ACCOUNTS", "annual": 10000000, "Q1": 2000000, "Q2": 2200000, "Q3": 3300000, "Q4": 2500000 },
+    { "metric": "PROJECTS_WON", "unit": "COUNT", "ownerRole": "OWNER", "annual": 60, "Q1": 12, "Q2": 12, "Q3": 20, "Q4": 16 },
+    { "metric": "LEADS", "unit": "COUNT", "ownerRole": "SALES_CALLER", "annual": 900, "Q1": 200, "Q2": 200, "Q3": 280, "Q4": 220 },
+    { "metric": "ON_TIME_HANDOVERS", "unit": "PERCENT", "ownerRole": "PROJECT_MANAGER", "annual": 90, "Q1": 90, "Q2": 90, "Q3": 90, "Q4": 90 }
+  ],
+  "adSpendSampleMonth": [
+    { "channel": "INSTAGRAM_FACEBOOK", "amount": 40000 },
+    { "channel": "GOOGLE_ADS", "amount": 25000 },
+    { "channel": "NOBROKER_HOUSING", "amount": 8000 },
+    { "channel": "FLYERS", "amount": 5000 }
+  ]
+}
