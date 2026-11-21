@@ -1,0 +1,34 @@
+{
+  "_comment": "M4 default project plan seed data. Loaded by the seed logic function when the runtime is enabled, or entered manually. Days are offsets from kick-off (day 0). See docs/m4-default-project-plans.md.",
+  "templates": [
+    {
+      "name": "Standard 30-day full home",
+      "projectType": "FULL_HOME",
+      "durationDays": 30,
+      "isActive": true,
+      "phases": [
+        { "sequence": 0, "name": "Advance & kick-off", "dayStart": 0, "dayEnd": 0, "ownerRole": "ACCOUNTS", "checklist": "Booking advance received; project opened; kick-off call done" },
+        { "sequence": 1, "name": "Final measurements & design sign-off", "dayStart": 1, "dayEnd": 3, "ownerRole": "DESIGNER", "checklist": "Site re-measured; final design & materials signed off by client" },
+        { "sequence": 2, "name": "Material order / factory", "dayStart": 4, "dayEnd": 10, "ownerRole": "PROJECT_MANAGER", "checklist": "BOM finalised; modular order placed; PO to factory/vendors" },
+        { "sequence": 3, "name": "Civil / electrical / false ceiling", "dayStart": 4, "dayEnd": 12, "ownerRole": "PROJECT_MANAGER", "checklist": "Civil changes, electrical points, plumbing, false ceiling done" },
+        { "sequence": 4, "name": "Installation", "dayStart": 11, "dayEnd": 25, "ownerRole": "PROJECT_MANAGER", "checklist": "Modular units, wardrobes, kitchen installed on site" },
+        { "sequence": 5, "name": "Painting & cleaning", "dayStart": 22, "dayEnd": 28, "ownerRole": "PROJECT_MANAGER", "checklist": "Painting, polishing, deep clean complete" },
+        { "sequence": 6, "name": "Snag list & handover", "dayStart": 28, "dayEnd": 30, "ownerRole": "PROJECT_MANAGER", "checklist": "Snags closed; client walkthrough; handover & sign-off" }
+      ]
+    },
+    {
+      "name": "Kitchen only - 15 days",
+      "projectType": "KITCHEN",
+      "durationDays": 15,
+      "isActive": true,
+      "phases": [
+        { "sequence": 0, "name": "Advance & kick-off", "dayStart": 0, "dayEnd": 0, "ownerRole": "ACCOUNTS", "checklist": "Advance received; project opened" },
+        { "sequence": 1, "name": "Final measurements & design sign-off", "dayStart": 1, "dayEnd": 2, "ownerRole": "DESIGNER", "checklist": "Kitchen re-measured; layout & finishes signed off" },
+        { "sequence": 2, "name": "Material order / factory", "dayStart": 3, "dayEnd": 6, "ownerRole": "PROJECT_MANAGER", "checklist": "Modular kitchen order placed with factory" },
+        { "sequence": 3, "name": "Civil / electrical / plumbing", "dayStart": 3, "dayEnd": 7, "ownerRole": "PROJECT_MANAGER", "checklist": "Points, plumbing and counter base ready" },
+        { "sequence": 4, "name": "Installation", "dayStart": 7, "dayEnd": 12, "ownerRole": "PROJECT_MANAGER", "checklist": "Cabinets, counter, chimney/hob fitted" },
+        { "sequence": 5, "name": "Snag & handover", "dayStart": 12, "dayEnd": 15, "ownerRole": "PROJECT_MANAGER", "checklist": "Snags closed; handover & sign-off" }
+      ]
+    }
+  ]
+}
