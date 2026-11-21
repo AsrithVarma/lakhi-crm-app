@@ -1,0 +1,45 @@
+{
+  "_comment": "M6 default WhatsApp message templates (#13). Loaded into the Message Template object manually or by the seed function when the runtime is enabled. metaApprovalStatus stays NOT_SUBMITTED until the chosen provider approves each template. See docs/m6-default-message-templates.md.",
+  "templates": [
+    {
+      "name": "Lead acknowledgement (WhatsApp, EN)",
+      "trigger": "LEAD_ACKNOWLEDGEMENT",
+      "channel": "WHATSAPP",
+      "language": "EN",
+      "body": "Hi {{clientName}}, thank you for reaching out to Lakhi Interiors! We've received your enquiry and our team will call you shortly. — Team Lakhi Interiors",
+      "placeholders": "{{clientName}}",
+      "metaApprovalStatus": "NOT_SUBMITTED",
+      "isActive": true
+    },
+    {
+      "name": "Consultation reminder (WhatsApp, EN)",
+      "trigger": "CONSULTATION_REMINDER",
+      "channel": "WHATSAPP",
+      "language": "EN",
+      "body": "Hi {{clientName}}, a reminder for your design consultation with Lakhi Interiors on {{consultationDate}} at {{consultationTime}}. Reply here if you'd like to reschedule.",
+      "placeholders": "{{clientName}}, {{consultationDate}}, {{consultationTime}}",
+      "metaApprovalStatus": "NOT_SUBMITTED",
+      "isActive": true
+    },
+    {
+      "name": "Quote sent (WhatsApp, EN)",
+      "trigger": "QUOTE_SENT",
+      "channel": "WHATSAPP",
+      "language": "EN",
+      "body": "Hi {{clientName}}, your quote from Lakhi Interiors is ready — ₹{{quoteAmount}} for {{projectScope}}. We've shared the details and are happy to walk you through it. Reply with any questions.",
+      "placeholders": "{{clientName}}, {{quoteAmount}}, {{projectScope}}",
+      "metaApprovalStatus": "NOT_SUBMITTED",
+      "isActive": true
+    },
+    {
+      "name": "Payment reminder (WhatsApp, EN)",
+      "trigger": "PAYMENT_REMINDER",
+      "channel": "WHATSAPP",
+      "language": "EN",
+      "body": "Hi {{clientName}}, a gentle reminder that your payment of ₹{{amountDue}} for {{milestoneName}} is due on {{dueDate}}. Thank you for choosing Lakhi Interiors.",
+      "placeholders": "{{clientName}}, {{amountDue}}, {{milestoneName}}, {{dueDate}}",
+      "metaApprovalStatus": "NOT_SUBMITTED",
+      "isActive": true
+    }
+  ]
+}
