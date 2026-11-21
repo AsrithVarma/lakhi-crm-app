@@ -1,0 +1,132 @@
+import { defineObject, FieldType } from 'twenty-sdk/define';
+
+import {
+  QUOTE_DISCOUNT_AMOUNT_FIELD_UID,
+  QUOTE_DISCOUNT_PERCENT_FIELD_UID,
+  QUOTE_GRAND_TOTAL_FIELD_UID,
+  QUOTE_NAME_FIELD_UID,
+  QUOTE_NOTES_FIELD_UID,
+  QUOTE_OBJECT_UID,
+  QUOTE_SENT_AT_FIELD_UID,
+  QUOTE_STATUS_FIELD_UID,
+  QUOTE_STATUS_OPTIONS,
+  QUOTE_SUBTOTAL_FIELD_UID,
+  QUOTE_TAX_TOTAL_FIELD_UID,
+  QUOTE_TERMS_FIELD_UID,
+  QUOTE_VALID_UNTIL_FIELD_UID,
+  QUOTE_VERSION_FIELD_UID,
+  QuoteStatus,
+} from 'src/constants/m2-quote-identifiers';
+
+/**
+ * Quote — a versioned quotation for an opportunity, stored as structured line
+ * items (see Quote Line Item). Totals are maintained from the line items; the
+ * branded PDF generator (Phase-2-ready) reads this structure.
+ */
+export default defineObject({
+  universalIdentifier: QUOTE_OBJECT_UID,
+  nameSingular: 'quote',
+  namePlural: 'quotes',
+  labelSingular: 'Quote',
+  labelPlural: 'Quotes',
+  description: 'A versioned quotation / BOQ for an opportunity',
+  icon: 'IconFileInvoice',
+  labelIdentifierFieldMetadataUniversalIdentifier: QUOTE_NAME_FIELD_UID,
+  fields: [
+    {
+      universalIdentifier: QUOTE_NAME_FIELD_UID,
+      type: FieldType.TEXT,
+      name: 'name',
+      label: 'Quote number',
+      description: 'e.g. LAI/Q/26-27/0001',
+      icon: 'IconHash',
+    },
+    {
+      universalIdentifier: QUOTE_VERSION_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'version',
+      label: 'Version',
+      icon: 'IconVersions',
+      defaultValue: 1,
+    },
+    {
+      universalIdentifier: QUOTE_STATUS_FIELD_UID,
+      type: FieldType.SELECT,
+      name: 'status',
+      label: 'Status',
+      icon: 'IconProgress',
+      options: QUOTE_STATUS_OPTIONS,
+      defaultValue: `'${QuoteStatus.DRAFT}'`,
+    },
+    {
+      universalIdentifier: QUOTE_VALID_UNTIL_FIELD_UID,
+      type: FieldType.DATE_TIME,
+      name: 'validUntil',
+      label: 'Valid until',
+      icon: 'IconCalendarDue',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_SUBTOTAL_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'subtotal',
+      label: 'Subtotal',
+      icon: 'IconCurrencyRupee',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_DISCOUNT_PERCENT_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'discountPercent',
+      label: 'Discount %',
+      icon: 'IconPercentage',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_DISCOUNT_AMOUNT_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'discountAmount',
+      label: 'Discount amount',
+      icon: 'IconDiscount',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_TAX_TOTAL_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'taxTotal',
+      label: 'Tax total (GST)',
+      icon: 'IconReceiptTax',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_GRAND_TOTAL_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'grandTotal',
+      label: 'Grand total',
+      icon: 'IconCurrencyRupee',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QUOTE_TERMS_FIELD_UID,
+      type: FieldType.TEXT,
+      name: 'termsAndConditions',
+      label: 'Terms & conditions',
+      icon: 'IconFileText',
+    },
+    {
+      universalIdentifier: QUOTE_NOTES_FIELD_UID,
+      type: FieldType.TEXT,
+      name: 'notes',
+      label: 'Notes',
+      icon: 'IconNotes',
+    },
+    {
+      universalIdentifier: QUOTE_SENT_AT_FIELD_UID,
+      type: FieldType.DATE_TIME,
+      name: 'sentAt',
+      label: 'Sent at',
+      icon: 'IconSend',
+      isNullable: true,
+    },
+  ],
+});
