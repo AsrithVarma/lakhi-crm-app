@@ -32,7 +32,7 @@ const grid = PageLayoutTabLayoutMode.GRID;
 export default definePageLayout({
   universalIdentifier: 'dc6348c3-6687-453f-8c9c-2d433e9f408b',
   name: 'Accounts dashboard',
-  type: PageLayoutType.DASHBOARD,
+  type: PageLayoutType.STANDALONE_PAGE,
   tabs: [
     {
       universalIdentifier: 'eb3b694b-a2e7-4f12-932d-3d983981c212',

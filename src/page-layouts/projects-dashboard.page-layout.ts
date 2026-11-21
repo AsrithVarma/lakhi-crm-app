@@ -22,7 +22,7 @@ const grid = PageLayoutTabLayoutMode.GRID;
 export default definePageLayout({
   universalIdentifier: '09bc6159-5b34-4b29-b8cd-cb4c5c2e72ae',
   name: 'Projects dashboard',
-  type: PageLayoutType.DASHBOARD,
+  type: PageLayoutType.STANDALONE_PAGE,
   tabs: [
     {
       universalIdentifier: 'b81a1f9b-b322-4fab-b733-285620db4df7',

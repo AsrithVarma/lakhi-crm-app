@@ -25,7 +25,7 @@ const grid = PageLayoutTabLayoutMode.GRID;
 export default definePageLayout({
   universalIdentifier: 'd359515a-0993-4ef3-b6e0-6a248c9f63e7',
   name: 'Sales dashboard',
-  type: PageLayoutType.DASHBOARD,
+  type: PageLayoutType.STANDALONE_PAGE,
   tabs: [
     {
       universalIdentifier: '0cc340c2-9172-4b61-bd15-f8e9bff0a112',

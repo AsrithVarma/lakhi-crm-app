@@ -31,7 +31,7 @@ const grid = PageLayoutTabLayoutMode.GRID;
 export default definePageLayout({
   universalIdentifier: 'e4db93da-0938-4450-b169-e4c71d30c3f9',
   name: 'Owner dashboard',
-  type: PageLayoutType.DASHBOARD,
+  type: PageLayoutType.STANDALONE_PAGE,
   tabs: [
     {
       universalIdentifier: '0b6d5e53-959e-4acf-959b-f20f34e6de37',
