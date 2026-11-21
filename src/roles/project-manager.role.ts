@@ -16,6 +16,16 @@ import {
   QUOTE_LINE_ITEM_OBJECT_UID,
   QUOTE_OBJECT_UID,
 } from 'src/constants/m2-quote-identifiers';
+import {
+  OPPORTUNITY_COST_TOTAL_FIELD_UID,
+  OPPORTUNITY_GROSS_MARGIN_FIELD_UID,
+} from 'src/constants/m3-identifiers';
+import {
+  VENDOR_BILL_OBJECT_UID,
+  VENDOR_OBJECT_UID,
+  VENDOR_PAYMENT_OBJECT_UID,
+} from 'src/constants/m3-vendor-identifiers';
+import { PAYMENT_MILESTONE_OBJECT_UID } from 'src/constants/m3-payment-milestone-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -29,15 +39,14 @@ const ro = {
   canSoftDeleteObjectRecords: false,
   canDestroyObjectRecords: false,
 };
+const OPP = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier;
+const hidden = { canReadFieldValue: false, canUpdateFieldValue: false };
 
-/**
- * Project Manager — execution stages, tasks and properties; views site visits
- * and quotes. No finance / no margins (cost rate hidden).
- */
+/** Project Manager — execution, tasks, properties, vendors and site expenses. No invoices / margins. */
 export default defineRole({
   universalIdentifier: 'd86d3864-641c-45c0-bec4-641a16f4e3a8',
   label: 'Project Manager',
-  description: 'Execution, tasks, properties; views quotes; no finance or margins',
+  description: 'Execution, tasks, properties, vendors and site expenses; no invoices or margins',
   icon: 'IconClipboardCheck',
   canReadAllObjectRecords: false,
   canUpdateAllObjectRecords: false,
@@ -49,7 +58,7 @@ export default defineRole({
   objectPermissions: [
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier, ...ro },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company.universalIdentifier, ...ro },
-    { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier, ...rw },
+    { objectUniversalIdentifier: OPP, ...rw },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task.universalIdentifier, ...rw },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note.universalIdentifier, ...rw },
     { objectUniversalIdentifier: PROPERTY_OBJECT_UID, ...rw },
@@ -61,13 +70,14 @@ export default defineRole({
     { objectUniversalIdentifier: MEASUREMENT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: VENDOR_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: VENDOR_BILL_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: VENDOR_PAYMENT_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID, ...ro },
   ],
   fieldPermissions: [
-    {
-      objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID,
-      fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID,
-      canReadFieldValue: false,
-      canUpdateFieldValue: false,
-    },
+    { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID, ...hidden },
+    { objectUniversalIdentifier: OPP, fieldUniversalIdentifier: OPPORTUNITY_COST_TOTAL_FIELD_UID, ...hidden },
+    { objectUniversalIdentifier: OPP, fieldUniversalIdentifier: OPPORTUNITY_GROSS_MARGIN_FIELD_UID, ...hidden },
   ],
 });

@@ -16,6 +16,10 @@ import {
   QUOTE_LINE_ITEM_OBJECT_UID,
   QUOTE_OBJECT_UID,
 } from 'src/constants/m2-quote-identifiers';
+import {
+  OPPORTUNITY_COST_TOTAL_FIELD_UID,
+  OPPORTUNITY_GROSS_MARGIN_FIELD_UID,
+} from 'src/constants/m3-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -29,11 +33,10 @@ const ro = {
   canSoftDeleteObjectRecords: false,
   canDestroyObjectRecords: false,
 };
+const OPP = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier;
+const hidden = { canReadFieldValue: false, canUpdateFieldValue: false };
 
-/**
- * Sales Caller — leads, call log, clients and properties; views quotes/rate card
- * at sell price only. No finance, no cost rate.
- */
+/** Sales Caller — leads, call log, clients, properties; quotes at sell price. No finance, no cost/margin. */
 export default defineRole({
   universalIdentifier: '1c75e40a-6e2c-4657-8932-5251de053481',
   label: 'Sales Caller',
@@ -49,7 +52,7 @@ export default defineRole({
   objectPermissions: [
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier, ...rw },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company.universalIdentifier, ...rw },
-    { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier, ...rw },
+    { objectUniversalIdentifier: OPP, ...rw },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task.universalIdentifier, ...rw },
     { objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note.universalIdentifier, ...rw },
     { objectUniversalIdentifier: PROPERTY_OBJECT_UID, ...rw },
@@ -63,11 +66,8 @@ export default defineRole({
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...ro },
   ],
   fieldPermissions: [
-    {
-      objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID,
-      fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID,
-      canReadFieldValue: false,
-      canUpdateFieldValue: false,
-    },
+    { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID, ...hidden },
+    { objectUniversalIdentifier: OPP, fieldUniversalIdentifier: OPPORTUNITY_COST_TOTAL_FIELD_UID, ...hidden },
+    { objectUniversalIdentifier: OPP, fieldUniversalIdentifier: OPPORTUNITY_GROSS_MARGIN_FIELD_UID, ...hidden },
   ],
 });

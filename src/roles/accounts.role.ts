@@ -13,6 +13,19 @@ import {
   MILESTONE_TEMPLATE_LINE_OBJECT_UID,
   MILESTONE_TEMPLATE_OBJECT_UID,
 } from 'src/constants/m2-milestone-identifiers';
+import { GST_SETTINGS_OBJECT_UID } from 'src/constants/m3-identifiers';
+import {
+  CREDIT_NOTE_OBJECT_UID,
+  INVOICE_LINE_ITEM_OBJECT_UID,
+  PAYMENT_RECEIVED_OBJECT_UID,
+  TAX_INVOICE_OBJECT_UID,
+} from 'src/constants/m3-invoice-identifiers';
+import {
+  VENDOR_BILL_OBJECT_UID,
+  VENDOR_OBJECT_UID,
+  VENDOR_PAYMENT_OBJECT_UID,
+} from 'src/constants/m3-vendor-identifiers';
+import { PAYMENT_MILESTONE_OBJECT_UID } from 'src/constants/m3-payment-milestone-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -27,14 +40,11 @@ const ro = {
   canDestroyObjectRecords: false,
 };
 
-/**
- * Accounts — finance: rate card (incl. cost), milestone templates and GST
- * settings; invoices/payments arrive in M3. Sees cost/margin (no field hiding).
- */
+/** Accounts — finance: GST settings, invoices, payments, credit notes, vendors, bills, milestones. Sees cost/margin. */
 export default defineRole({
   universalIdentifier: '47b0195f-e387-402a-a3ba-d41e30c5a428',
   label: 'Accounts',
-  description: 'Finance: rate card, milestone templates, GST settings (M3); reads pipeline',
+  description: 'Finance: GST, invoices, payments, vendors, bills and milestones',
   icon: 'IconCalculator',
   canReadAllObjectRecords: false,
   canUpdateAllObjectRecords: false,
@@ -56,5 +66,14 @@ export default defineRole({
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: MILESTONE_TEMPLATE_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: MILESTONE_TEMPLATE_LINE_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: GST_SETTINGS_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: TAX_INVOICE_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: INVOICE_LINE_ITEM_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: CREDIT_NOTE_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: PAYMENT_RECEIVED_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: VENDOR_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: VENDOR_BILL_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: VENDOR_PAYMENT_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID, ...rw },
   ],
 });
