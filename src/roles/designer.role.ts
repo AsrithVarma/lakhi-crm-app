@@ -17,6 +17,10 @@ import {
   OPPORTUNITY_GROSS_MARGIN_FIELD_UID,
 } from 'src/constants/m3-identifiers';
 import { PAYMENT_MILESTONE_OBJECT_UID } from 'src/constants/m3-payment-milestone-identifiers';
+import {
+  PROJECT_PLAN_PHASE_OBJECT_UID,
+  PROJECT_PLAN_TEMPLATE_OBJECT_UID,
+} from 'src/constants/m4-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -61,6 +65,8 @@ export default defineRole({
     { objectUniversalIdentifier: QUOTE_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PROJECT_PLAN_TEMPLATE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PROJECT_PLAN_PHASE_OBJECT_UID, ...ro },
   ],
   fieldPermissions: [
     { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID, ...hidden },

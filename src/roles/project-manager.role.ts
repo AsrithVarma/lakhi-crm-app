@@ -26,6 +26,10 @@ import {
   VENDOR_PAYMENT_OBJECT_UID,
 } from 'src/constants/m3-vendor-identifiers';
 import { PAYMENT_MILESTONE_OBJECT_UID } from 'src/constants/m3-payment-milestone-identifiers';
+import {
+  PROJECT_PLAN_PHASE_OBJECT_UID,
+  PROJECT_PLAN_TEMPLATE_OBJECT_UID,
+} from 'src/constants/m4-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -74,6 +78,8 @@ export default defineRole({
     { objectUniversalIdentifier: VENDOR_BILL_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: VENDOR_PAYMENT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PROJECT_PLAN_TEMPLATE_OBJECT_UID, ...rw },
+    { objectUniversalIdentifier: PROJECT_PLAN_PHASE_OBJECT_UID, ...rw },
   ],
   fieldPermissions: [
     { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, fieldUniversalIdentifier: RATE_CARD_COST_RATE_FIELD_UID, ...hidden },
