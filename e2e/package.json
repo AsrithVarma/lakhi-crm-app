@@ -1,0 +1,13 @@
+{
+  "name": "lakhi-crm-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright E2E smoke + role tests for the Lakhi CRM (Twenty app)",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

@@ -1,0 +1,7 @@
+# Playwright / Node artifacts — never commit the saved auth session (contains a token)
+node_modules/
+.auth/
+test-results/
+playwright-report/
+blob-report/
+.cache/
