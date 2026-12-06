@@ -1,191 +1,139 @@
 import { defineFrontComponent } from 'twenty-sdk/define';
 import { useState } from 'react';
-import { Avatar } from 'twenty-ui/primitives/data-display';
 import {
-  IconBox,
-  IconHierarchy,
-  IconLayout,
-  IconSettingsAutomation,
+  IconArrowRight,
+  IconBuildingSkyscraper,
+  IconFileCheck,
+  IconFileText,
+  IconMapPin,
+  IconTargetArrow,
+  IconUsers,
 } from 'twenty-ui/icon';
 
 import {
   APP_DISPLAY_NAME,
   MAIN_PAGE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import {
+  LAKHI_GREEN,
+  LAKHI_GREEN_BORDER,
+  LAKHI_GREEN_SOFT,
+  LAKHI_INK,
+  LAKHI_INK_MUTED,
+  LAKHI_PINK,
+  LAKHI_PINK_BORDER,
+  LAKHI_PINK_SOFT,
+} from 'src/constants/brand';
+import { LAKHI_LOGO_DATA_URI } from 'src/constants/lakhi-logo-data';
 
-const DOCS_BASE_URL = 'https://docs.twenty.com/developers/extend/apps';
-
-const CATEGORIES = [
+const SHORTCUTS = [
   {
-    title: 'Data model',
-    color: '#73D08D',
-    items: [
-      { label: 'CUSTOM OBJECT', href: `${DOCS_BASE_URL}/data/objects` },
-      {
-        label: 'CUSTOM FIELDS',
-        href: `${DOCS_BASE_URL}/data/extending-objects`,
-      },
-    ],
-    rotation: '2.4deg',
+    label: 'People',
+    description: 'Leads & clients by locality',
+    href: '/objects/people',
+    accent: LAKHI_PINK,
+    soft: LAKHI_PINK_SOFT,
+    border: LAKHI_PINK_BORDER,
+    Icon: IconUsers,
   },
   {
-    title: 'Logic',
-    color: '#F4D345',
-    items: [
-      {
-        label: 'TOOLS',
-        href: `${DOCS_BASE_URL}/logic/logic-functions`,
-      },
-      {
-        label: 'LOGIC FUNCTION',
-        href: `${DOCS_BASE_URL}/logic/logic-functions`,
-      },
-      {
-        label: 'SKILLS',
-        href: `${DOCS_BASE_URL}/logic/skills-and-agents`,
-      },
-    ],
-    rotation: '0deg',
+    label: 'Opportunities',
+    description: 'The pipeline, first call to handover',
+    href: '/objects/opportunities',
+    accent: LAKHI_GREEN,
+    soft: LAKHI_GREEN_SOFT,
+    border: LAKHI_GREEN_BORDER,
+    Icon: IconTargetArrow,
   },
   {
-    title: 'Layout',
-    color: '#C4A2E0',
-    items: [
-      { label: 'VIEWS', href: `${DOCS_BASE_URL}/layout/views` },
-      { label: 'WIDGETS', href: `${DOCS_BASE_URL}/layout/page-layouts` },
-      {
-        label: 'LAYOUT PAGES',
-        href: `${DOCS_BASE_URL}/layout/page-layouts`,
-      },
-      {
-        label: 'COMMANDS',
-        href: `${DOCS_BASE_URL}/layout/command-menu-items`,
-      },
-    ],
-    rotation: '-2.8deg',
+    label: 'Localities',
+    description: 'Communities & their builders',
+    href: '/objects/localities',
+    accent: LAKHI_PINK,
+    soft: LAKHI_PINK_SOFT,
+    border: LAKHI_PINK_BORDER,
+    Icon: IconMapPin,
+  },
+  {
+    label: 'Site Visits',
+    description: 'Measurements & site records',
+    href: '/objects/siteVisits',
+    accent: LAKHI_GREEN,
+    soft: LAKHI_GREEN_SOFT,
+    border: LAKHI_GREEN_BORDER,
+    Icon: IconBuildingSkyscraper,
+  },
+  {
+    label: 'Quotes',
+    description: 'Structured quotations',
+    href: '/objects/quotes',
+    accent: LAKHI_PINK,
+    soft: LAKHI_PINK_SOFT,
+    border: LAKHI_PINK_BORDER,
+    Icon: IconFileText,
+  },
+  {
+    label: 'Tax Invoices',
+    description: 'GST invoices & payments',
+    href: '/objects/taxInvoices',
+    accent: LAKHI_GREEN,
+    soft: LAKHI_GREEN_SOFT,
+    border: LAKHI_GREEN_BORDER,
+    Icon: IconFileCheck,
   },
 ] as const;
 
-const ArrowUpRight = ({ color = '#999' }: { color?: string }) => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-    <path
-      d="M4.5 3.5H10.5V9.5M10.5 3.5L3.5 10.5"
-      stroke={color}
-      strokeWidth="1.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+type Shortcut = (typeof SHORTCUTS)[number];
 
-const CategoryCard = ({
-  title,
-  color,
-  items,
-  rotation,
-}: {
-  title: string;
-  color: string;
-  items: ReadonlyArray<{ label: string; href: string }>;
-  rotation: string;
-}) => {
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-
-  const CategoryIcon = () => {
-    if (title === 'Data model') {
-      return <IconHierarchy color={color} size="20px" />;
-    }
-    if (title === 'Logic') {
-      return <IconSettingsAutomation color={color} size="20px" />;
-    }
-    if (title === 'Layout') {
-      return <IconLayout color={color} size="20px" />;
-    }
-  };
+const ShortcutCard = ({ shortcut }: { shortcut: Shortcut }) => {
+  const [hovered, setHovered] = useState(false);
+  const { label, description, href, accent, soft, border, Icon } = shortcut;
 
   return (
-    <div
+    <a
+      href={href}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex',
-        flexDirection: 'column',
-        border: `1px solid ${color}80`,
-        borderRadius: '12px',
-        overflow: 'hidden',
-        width: '240px',
+        alignItems: 'center',
+        gap: '14px',
+        width: '280px',
+        padding: '16px 18px',
+        borderRadius: '14px',
+        textDecoration: 'none',
         background: '#FFFFFF',
-        transform: `rotate(${rotation})`,
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+        border: `1px solid ${hovered ? border : '#ECECEC'}`,
+        boxShadow: hovered
+          ? '0 8px 20px rgba(40, 40, 40, 0.10)'
+          : '0 1px 3px rgba(40, 40, 40, 0.05)',
+        transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
+        transition: 'transform 0.15s, box-shadow 0.15s, border-color 0.15s',
       }}
     >
       <div
         style={{
-          padding: '16px 20px',
-          background: `${color}22`,
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
+          justifyContent: 'center',
+          minWidth: '42px',
+          height: '42px',
+          borderRadius: '10px',
+          background: soft,
         }}
       >
-        <CategoryIcon />
-        <span
-          style={{
-            fontSize: '16px',
-            fontWeight: 600,
-            color: color,
-          }}
-        >
-          {title}
+        <Icon color={accent} size="22px" />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: '2px' }}>
+        <span style={{ fontSize: '15px', fontWeight: 600, color: LAKHI_INK }}>
+          {label}
+        </span>
+        <span style={{ fontSize: '12px', color: LAKHI_INK_MUTED, lineHeight: 1.4 }}>
+          {description}
         </span>
       </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '8px',
-          gap: '4px',
-        }}
-      >
-        {items.map((item) => {
-          const isHovered = hoveredItem === item.label;
-
-          return (
-            <a
-              key={item.label}
-              href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setHoveredItem(item.label)}
-              onMouseLeave={() => setHoveredItem(null)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: isHovered ? '#0000000A' : 'transparent',
-                transition: 'background 0.15s',
-              }}
-            >
-              <IconBox color={color} size="20px" />
-              <span
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 300,
-                  color: '#333',
-                  letterSpacing: '0.5px',
-                  flex: 1,
-                }}
-              >
-                {item.label}
-              </span>
-              {isHovered && <ArrowUpRight />}
-            </a>
-          );
-        })}
-      </div>
-    </div>
+      <IconArrowRight color={hovered ? accent : '#C9C9C9'} size="18px" />
+    </a>
   );
 };
 
@@ -197,84 +145,61 @@ const MainPage = () => {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        height: '100%',
+        minHeight: '100%',
         fontFamily:
           'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        gap: '8px',
-        padding: '40px',
+        padding: '48px 40px',
+        background:
+          'radial-gradient(1200px 600px at 50% -10%, rgba(232, 24, 82, 0.05), transparent 60%), #FFFFFF',
       }}
     >
-      <Avatar name={APP_DISPLAY_NAME} colorSeed={APP_DISPLAY_NAME} size="xxl" />
+      {/* Brand lockup — the real logo artwork (exact cube weight + wordmark font) */}
+      <img
+        src={LAKHI_LOGO_DATA_URI}
+        alt="Lakhi — Architects & Interiors"
+        style={{ width: '240px', maxWidth: '70%', height: 'auto' }}
+      />
+
       <span
         style={{
-          fontSize: '24px',
-          fontWeight: 600,
-          color: '#333',
-          marginTop: '8px',
-        }}
-      >
-        {APP_DISPLAY_NAME}
-      </span>
-      <span
-        style={{
-          fontSize: '13px',
-          color: '#888',
+          marginTop: '20px',
+          fontSize: '14px',
+          color: LAKHI_INK_MUTED,
           textAlign: 'center',
-          lineHeight: '1.5',
+          lineHeight: 1.6,
+          maxWidth: '440px',
         }}
       >
-        Was installed successfully.
-        <br />
-        You can now add content to your app.
+        Welcome to the {APP_DISPLAY_NAME} — your interiors workflow, from the
+        first enquiry to project handover. Jump straight into your work:
       </span>
-      <a
-        href="/settings/applications#installed"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          marginTop: '16px',
-          fontSize: '13px',
-          color: '#333',
-          textDecoration: 'none',
-          padding: '8px 16px',
-          borderRadius: '8px',
-          border: '1px solid #e0e0e0',
-          background: '#fafafa',
-          transition: 'background 0.15s, border-color 0.15s',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = '#f0f0f0';
-          e.currentTarget.style.borderColor = '#ccc';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = '#fafafa';
-          e.currentTarget.style.borderColor = '#e0e0e0';
-        }}
-      >
-        Open app settings
-        <ArrowUpRight color="#333" />
-      </a>
+
+      {/* Quick-launch grid */}
       <div
         style={{
           display: 'flex',
-          gap: '16px',
-          marginTop: '32px',
           flexWrap: 'wrap',
+          gap: '16px',
           justifyContent: 'center',
-          alignItems: 'flex-start',
+          marginTop: '32px',
+          maxWidth: '600px',
         }}
       >
-        {CATEGORIES.map((category) => (
-          <CategoryCard
-            key={category.title}
-            title={category.title}
-            color={category.color}
-            items={category.items}
-            rotation={category.rotation}
-          />
+        {SHORTCUTS.map((shortcut) => (
+          <ShortcutCard key={shortcut.label} shortcut={shortcut} />
         ))}
       </div>
+
+      <span
+        style={{
+          marginTop: '36px',
+          fontSize: '11px',
+          color: '#B0B0B0',
+          letterSpacing: '0.3px',
+        }}
+      >
+        Lakhi Interiors CRM
+      </span>
     </div>
   );
 };
@@ -282,6 +207,6 @@ const MainPage = () => {
 export default defineFrontComponent({
   universalIdentifier: MAIN_PAGE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
   name: APP_DISPLAY_NAME,
-  description: `${APP_DISPLAY_NAME} front component displaying the app logo and name`,
+  description: `${APP_DISPLAY_NAME} branded home page with quick links to key areas`,
   component: MainPage,
 });
