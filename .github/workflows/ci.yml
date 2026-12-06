@@ -25,7 +25,8 @@ jobs:
 
       - name: Spawn Twenty test instance
         id: twenty
-        uses: twentyhq/twenty/.github/actions/spawn-twenty-app-dev-test@main
+        # Pinned to a commit SHA (supply-chain hardening); was @main. Bump deliberately.
+        uses: twentyhq/twenty/.github/actions/spawn-twenty-app-dev-test@6c956aeb2a2734fb830e522cd360ec4f26d5b2d7 # twentyhq/twenty main @ 2026-12-06
         with:
           twenty-version: ${{ env.TWENTY_VERSION }}
 
