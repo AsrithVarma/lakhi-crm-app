@@ -7,7 +7,7 @@ export default defineField({
   objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier,
   type: FieldType.TEXT,
   name: 'locality',
-  label: 'Locality',
-  description: 'Area / neighbourhood (e.g. Gachibowli, Kondapur)',
+  label: 'Locality (legacy text)',
+  description: 'Legacy free-text locality kept during migration to the Locality object. Use the Locality relation instead.',
   icon: 'IconMapPin',
 });
