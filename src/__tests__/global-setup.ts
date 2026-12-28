@@ -37,7 +37,9 @@ export async function setup() {
 
   if (!result.ok) {
     throw new Error(
-      `App apply failed: ${result.error.code} ${result.error.message}`,
+      `App apply failed: ${result.error.code} ${result.error.message}` +
+        (result.error.hint ? `\nHint: ${result.error.hint}` : '') +
+        `\nFull error: ${JSON.stringify(result.error)}`,
     );
   }
 }
