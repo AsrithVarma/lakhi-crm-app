@@ -13,6 +13,10 @@ import type { InstallPayload } from 'twenty-sdk/logic-function';
 import { SEED_CALL_POLICY_LOGIC_FUNCTION_UID } from 'src/constants/m1-automation-identifiers';
 import { appClient, countCallPolicies, createCallPolicy } from 'src/logic-functions/lib/twenty-client';
 import { seedDefaultProjectPlans } from 'src/logic-functions/lib/project-client';
+import {
+  countProjectHealthPolicies,
+  createProjectHealthPolicy,
+} from 'src/logic-functions/lib/project-health-client';
 
 export default definePostInstallLogicFunction({
   universalIdentifier: SEED_CALL_POLICY_LOGIC_FUNCTION_UID,
@@ -44,9 +48,21 @@ export default definePostInstallLogicFunction({
 
     const plans = await seedDefaultProjectPlans(client);
 
+    let healthPolicyId: string | null = null;
+    const existingHealthPolicies = await countProjectHealthPolicies(client);
+    if (existingHealthPolicies === 0) {
+      healthPolicyId = await createProjectHealthPolicy(client, {
+        name: 'Default health policy',
+        atRiskWindowDays: 5,
+        delayedGraceDays: 0,
+        isActive: true,
+      });
+    }
+
     return {
       callPolicy: existingPolicies === 0 ? { seeded: true, callPolicyId } : { seeded: false },
       projectPlans: plans,
+      healthPolicy: existingHealthPolicies === 0 ? { seeded: true, healthPolicyId } : { seeded: false },
     };
   },
 });

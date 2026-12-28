@@ -148,5 +148,17 @@ export const PROJECT_TASK_TYPE_OPTIONS: SelectOption[] = [
   { id: 'b5390192-cf55-4514-82e1-9a7d15d2d4a6', value: ProjectTaskType.OTHER, label: 'Other', position: 9, color: 'gray' },
 ];
 
+/* ----------------------------------------------------------------------------
+ * Project Health Policy (new settings object) — thresholds for the health
+ * roll-up AS DATA, so Owner/Admin tune "at risk" / "delayed" in-app without a
+ * developer. The health logic functions read the active record at run time.
+ * -------------------------------------------------------------------------- */
+export const PROJECT_HEALTH_POLICY_OBJECT_UID = '3beff641-efd6-4291-9e6f-00c71b7ccbc1';
+export const PHP_NAME_FIELD_UID = '9c2c8d36-5ed3-4e42-a5e5-30ab719e64a9';
+export const PHP_AT_RISK_WINDOW_DAYS_FIELD_UID = 'f3dd81e4-3d7d-4ce3-906e-4ac96a5c59a7';
+export const PHP_DELAYED_THRESHOLD_DAYS_FIELD_UID = '0b4f83bc-65de-44dc-af80-bab65dcfbdc3';
+export const PHP_IS_ACTIVE_FIELD_UID = '0622f69a-a5a2-4d69-9df0-74a163aa856d';
+
 /* Nav items */
 export const PROJECT_PLAN_TEMPLATE_NAV_UID = '1c79faac-e617-44c4-a4e3-2c94c33a6365';
+export const PROJECT_HEALTH_POLICY_NAV_UID = '277e6610-645b-4c89-8820-3da32ea51397';

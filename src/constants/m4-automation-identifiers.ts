@@ -9,6 +9,14 @@
 /** Auto-plan on Won — builds the project task plan when an Opportunity is Won. */
 export const AUTO_PLAN_ON_WON_LOGIC_FUNCTION_UID = '7c3e9a16-2d4b-4f81-9a27-5e8c1b0d6f34';
 
+/** Project health roll-up — recompute % complete / days delayed / health status
+ *  when a project task changes (instant refresh on status flip). */
+export const PROJECT_HEALTH_ON_TASK_CHANGE_LOGIC_FUNCTION_UID = '814c223c-2720-4553-bfaa-1ea820fc946e';
+
+/** Project health roll-up — daily cron re-checks dates so projects move to
+ *  At risk / Delayed on time even when no task changed that day. */
+export const PROJECT_HEALTH_DAILY_LOGIC_FUNCTION_UID = 'dd691765-5843-47b9-a38a-953bc3a7b4e1';
+
 // Default plan templates are seeded on install by the single post-install
 // function (seed-call-policy -> seedDefaultProjectPlans), so no separate
 // seeder UID is needed here. The plan content itself stays editable in-app.

@@ -19,6 +19,7 @@ import { defineLogicFunction, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'twen
 import type { DatabaseEventPayload, ObjectRecordUpdateEvent } from 'twenty-sdk/logic-function';
 
 import { AUTO_PLAN_ON_WON_LOGIC_FUNCTION_UID } from 'src/constants/m4-automation-identifiers';
+import { ProjectHealthStatus } from 'src/constants/m4-identifiers';
 import { LakhiStage } from 'src/constants/m1-identifiers';
 import {
   buildPlanTasks,
@@ -115,6 +116,11 @@ export default defineLogicFunction({
         currentPhase: firstPhaseName(template.phases),
         // Record which template drove the plan (also marks the manual link).
         projectPlanTemplateId: template.id,
+        // Seed the health fields for a fresh plan (all tasks TODO, handover ahead).
+        // The health roll-up (task-change event + daily cron) maintains them after.
+        percentComplete: 0,
+        daysDelayed: 0,
+        healthStatus: ProjectHealthStatus.ON_TRACK,
       });
 
       return {
