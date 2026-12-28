@@ -157,6 +157,9 @@ export const PROJECT_HEALTH_POLICY_OBJECT_UID = '3beff641-efd6-4291-9e6f-00c71b7
 export const PHP_NAME_FIELD_UID = '9c2c8d36-5ed3-4e42-a5e5-30ab719e64a9';
 export const PHP_AT_RISK_WINDOW_DAYS_FIELD_UID = 'f3dd81e4-3d7d-4ce3-906e-4ac96a5c59a7';
 export const PHP_DELAYED_THRESHOLD_DAYS_FIELD_UID = '0b4f83bc-65de-44dc-af80-bab65dcfbdc3';
+// Overdue-task escalation thresholds (same settings record; read by overdue-tasks-daily).
+export const PHP_REMINDER_AFTER_DAYS_FIELD_UID = 'f2d1b118-617b-47c8-9802-3794104c157e';
+export const PHP_ESCALATE_AFTER_DAYS_FIELD_UID = '55dd3b08-462f-4994-8d44-94d9de1b451e';
 export const PHP_IS_ACTIVE_FIELD_UID = '0622f69a-a5a2-4d69-9df0-74a163aa856d';
 
 /* Nav items */

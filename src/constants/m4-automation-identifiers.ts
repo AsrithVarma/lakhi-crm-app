@@ -17,6 +17,10 @@ export const PROJECT_HEALTH_ON_TASK_CHANGE_LOGIC_FUNCTION_UID = '814c223c-2720-4
  *  At risk / Delayed on time even when no task changed that day. */
 export const PROJECT_HEALTH_DAILY_LOGIC_FUNCTION_UID = 'dd691765-5843-47b9-a38a-953bc3a7b4e1';
 
+/** Overdue tasks — daily cron: reminder (raise priority) then escalate
+ *  (Urgent + escalatedAt + a manager escalation task) past the thresholds. */
+export const OVERDUE_TASKS_DAILY_LOGIC_FUNCTION_UID = '46bbd80e-d9c3-49f6-ad37-993b43dce10d';
+
 // Default plan templates are seeded on install by the single post-install
 // function (seed-call-policy -> seedDefaultProjectPlans), so no separate
 // seeder UID is needed here. The plan content itself stays editable in-app.

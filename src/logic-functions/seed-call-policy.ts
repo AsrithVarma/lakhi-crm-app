@@ -55,6 +55,8 @@ export default definePostInstallLogicFunction({
         name: 'Default health policy',
         atRiskWindowDays: 5,
         delayedGraceDays: 0,
+        reminderAfterDays: 0,
+        escalateAfterDays: 3,
         isActive: true,
       });
     }
