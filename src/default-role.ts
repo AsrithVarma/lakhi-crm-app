@@ -2,6 +2,11 @@ import { defineApplicationRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'tw
 
 import { CALL_LOG_OBJECT_UID, CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
+  PROJECT_HEALTH_POLICY_OBJECT_UID,
+  PROJECT_PLAN_PHASE_OBJECT_UID,
+  PROJECT_PLAN_TEMPLATE_OBJECT_UID,
+} from 'src/constants/m4-identifiers';
+import {
   APP_DISPLAY_NAME,
   DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
@@ -54,6 +59,25 @@ export default defineApplicationRole({
     // Call Policy: read the active policy; seed it on install (update covers create).
     {
       objectUniversalIdentifier: CALL_POLICY_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M4 Project Plan Template + Phase: read for auto-plan on Won; seed on install
+    // (update covers create). Phases/durations stay editable in-app as data.
+    {
+      objectUniversalIdentifier: PROJECT_PLAN_TEMPLATE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: PROJECT_PLAN_PHASE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M4 Project Health Policy: read the active thresholds for the health
+    // roll-up; seed it on install (update covers create).
+    {
+      objectUniversalIdentifier: PROJECT_HEALTH_POLICY_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },

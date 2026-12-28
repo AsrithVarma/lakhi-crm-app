@@ -107,6 +107,10 @@ export const TASK_PRIORITY_FIELD_UID = '7f935702-699d-4022-a768-8b581ec4f0a6';
 export const TASK_TYPE_FIELD_UID = '5dfb53d1-4930-4213-bc8e-1baa8aa8973a';
 export const TASK_PHASE_NAME_FIELD_UID = 'b3059306-b10c-4869-9b7e-f19e610b46ae';
 export const TASK_ESCALATED_AT_FIELD_UID = 'c3df98fd-6c4d-4311-af36-ab59d15664d3';
+// "Linked vendor": which vendor is carrying out this task (owning side on Task,
+// inverse `tasks` on Vendor). Vendor object is M3; this relation is M4 execution.
+export const TASK_VENDOR_FIELD_UID = 'b7fdd9e2-a49f-431a-837a-17a9c7a9f88f';
+export const VENDOR_TASKS_FIELD_UID = '7556da17-5c46-483f-9129-7efc7093e398';
 
 export enum TaskPriority {
   LOW = 'LOW',
@@ -148,5 +152,20 @@ export const PROJECT_TASK_TYPE_OPTIONS: SelectOption[] = [
   { id: 'b5390192-cf55-4514-82e1-9a7d15d2d4a6', value: ProjectTaskType.OTHER, label: 'Other', position: 9, color: 'gray' },
 ];
 
+/* ----------------------------------------------------------------------------
+ * Project Health Policy (new settings object) — thresholds for the health
+ * roll-up AS DATA, so Owner/Admin tune "at risk" / "delayed" in-app without a
+ * developer. The health logic functions read the active record at run time.
+ * -------------------------------------------------------------------------- */
+export const PROJECT_HEALTH_POLICY_OBJECT_UID = '3beff641-efd6-4291-9e6f-00c71b7ccbc1';
+export const PHP_NAME_FIELD_UID = '9c2c8d36-5ed3-4e42-a5e5-30ab719e64a9';
+export const PHP_AT_RISK_WINDOW_DAYS_FIELD_UID = 'f3dd81e4-3d7d-4ce3-906e-4ac96a5c59a7';
+export const PHP_DELAYED_THRESHOLD_DAYS_FIELD_UID = '0b4f83bc-65de-44dc-af80-bab65dcfbdc3';
+// Overdue-task escalation thresholds (same settings record; read by overdue-tasks-daily).
+export const PHP_REMINDER_AFTER_DAYS_FIELD_UID = 'f2d1b118-617b-47c8-9802-3794104c157e';
+export const PHP_ESCALATE_AFTER_DAYS_FIELD_UID = '55dd3b08-462f-4994-8d44-94d9de1b451e';
+export const PHP_IS_ACTIVE_FIELD_UID = '0622f69a-a5a2-4d69-9df0-74a163aa856d';
+
 /* Nav items */
 export const PROJECT_PLAN_TEMPLATE_NAV_UID = '1c79faac-e617-44c4-a4e3-2c94c33a6365';
+export const PROJECT_HEALTH_POLICY_NAV_UID = '277e6610-645b-4c89-8820-3da32ea51397';
