@@ -1,5 +1,6 @@
-import { defineApplicationRole } from 'twenty-sdk/define';
+import { defineApplicationRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'twenty-sdk/define';
 
+import { CALL_LOG_OBJECT_UID, CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
   APP_DISPLAY_NAME,
   DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
@@ -9,14 +10,52 @@ export default defineApplicationRole({
   universalIdentifier: DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
   label: `${APP_DISPLAY_NAME} default function role`,
   description: `${APP_DISPLAY_NAME} default function role`,
-  // Least privilege: the app's logic-function role starts with no record access.
-  // Grant per-object permissions to a specific function only when it needs them,
-  // so a buggy or compromised logic function can't read/write all records
-  // (including hidden cost/margin fields and customer PII).
+  // Least privilege: the app's logic-function role has NO blanket record access.
+  // It is granted per-object read/update only on the objects the M1 automations
+  // touch, so a buggy or compromised function can't read/write all records
+  // (including hidden cost/margin fields and customer PII on other objects).
+  // NOTE: this SDK's role model has no separate "create" grant — create is
+  // covered by canUpdateObjectRecords, so update is set on objects we create.
   canReadAllObjectRecords: false,
   canUpdateAllObjectRecords: false,
   canSoftDeleteAllObjectRecords: false,
   canDestroyAllObjectRecords: false,
   canBeAssignedToUsers: false,
   canBeAssignedToApiKeys: false,
+  objectPermissions: [
+    // Opportunity: read + update stage/SLA/attempts; create via intake endpoints.
+    {
+      objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity.universalIdentifier,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // Person: dedupe (read) + create/merge leads (update covers create).
+    {
+      objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // Task + TaskTarget: create and read back the automation's tasks and links.
+    {
+      objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task.universalIdentifier,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.taskTarget.universalIdentifier,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // Call Log: read the saved call (the create is done by users in-app).
+    {
+      objectUniversalIdentifier: CALL_LOG_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    // Call Policy: read the active policy; seed it on install (update covers create).
+    {
+      objectUniversalIdentifier: CALL_POLICY_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+  ],
 });

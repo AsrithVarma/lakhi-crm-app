@@ -3,9 +3,14 @@
 Everything built in the schema but **not yet switched on**, with what unblocks
 it. Two gates cover almost all of it:
 
-- **Runtime** — the logic-function runtime (LOCAL driver is unreliable on the
-  current Docker setup; target a reliable runtime, likely **LAMBDA**). Needed
-  for any record-event/cron automation and roll-up.
+- **Runtime** — ✅ **solved** (27 Dec 2026) for all three trigger types:
+  record-event, HTTP-route, and cron. The LOCAL driver works on the current
+  Docker setup after fixing function→API networking: functions couldn't reach
+  `localhost:3000` from the worker container, so a `LAKHI_INTERNAL_API_URL` app
+  variable (default `http://server:3000`) now points the client at the server
+  over the compose network. LAMBDA is no longer required. Cron was smoke-tested
+  with an every-minute `* * * * *` function that fired on schedule, so the
+  daily/weekly/monthly jobs (items 6, 8, 10, 11) are unblocked.
 - **Provider** — a WhatsApp provider + business number (the #13 🔴 decision,
   currently deferred by choice).
 
@@ -14,7 +19,7 @@ production **hosting** (#14 🔴), and the **Quote PDF** inputs (logo/T&C/sample
 
 | # | Deferred item | Milestone | Gate | Notes |
 |---|---|---|---|---|
-| 1 | First-call SLA + auto-Lost after N attempts | M1 | Runtime | Call Policy record drives it; logic on branch `m1-automations-wip`. |
+| 1 | ✅ **DONE** — First-call SLA + auto-Lost after N attempts | M1 | — | Live & verified 27 Dec 2026. Call Policy record drives it; call-policy engine, `lead-created` + `call-log-saved`, website/Calendly intake, IST-correct scheduling. PR #1 (`m1/lead-pipeline-automations`). |
 | 2 | Quote → milestones; quote PDF generator | M2 / P2 | Runtime + PDF inputs | Quotes already structured line items. |
 | 3 | Milestone invoice auto-draft | M3 | Runtime | Numbering from GST Settings series. |
 | 4 | Invoice numbering helper + GST maths | M3 | Runtime + CA | CGST+SGST default; verify by hand until live. |
@@ -34,11 +39,18 @@ production **hosting** (#14 🔴), and the **Quote PDF** inputs (logo/T&C/sample
 - Four dashboards (Owner/Sales/Projects/Accounts) — live aggregate/bar/pie
   charts over records.
 - All Lakhi Settings objects as data, with seed defaults in `seed/` and docs.
+- **Logic-function runtime** — all trigger types (record-event, HTTP-route,
+  cron) proven, via the `LAKHI_INTERNAL_API_URL` app variable.
+- **M1 lead automations** — first-call SLA + task, call-policy outcomes,
+  website-lead and Calendly intake endpoints, `seed-call-policy` post-install
+  hook. (Go-live still needs the two webhook secrets set and the live form /
+  Calendly subscription pointed at the endpoints; WhatsApp ack deferred to M6.)
 
-## Lighting it up (suggested order, once runtime is ready)
-1. Stand up the reliable runtime; smoke-test one simple logic function.
+## Lighting it up (suggested order)
+1. ~~Stand up the reliable runtime; smoke-test record-event, HTTP and cron.~~
+   ✅ done — all three trigger types proven.
 2. Load the seed data (plan templates, goals, ad channels, message texts).
 3. Turn on M3 finance automations (numbering, roll-ups) → CA re-check.
-4. M4 auto-plan + reminders; M1 call automations.
+4. M4 auto-plan + reminders. (M1 call automations ✅ already live.)
 5. M5 KPI engine + reports.
 6. Choose WhatsApp provider → approve templates → M6 sends + inbound.
