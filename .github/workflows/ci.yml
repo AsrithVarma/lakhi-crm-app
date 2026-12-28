@@ -10,7 +10,13 @@ permissions:
   contents: read
 
 env:
-  TWENTY_VERSION: latest
+  # Pin the test instance to the Twenty version this app targets, so CI is
+  # deterministic and `twenty app apply` typechecks against the same schema the
+  # app is built for. MUST match twenty-sdk / twenty-client-sdk in package.json
+  # (and cli-version in cd.yml). `latest` drifts and breaks apply on new releases.
+  # Semver value (no leading v): used verbatim for the npm CLI, and v-prefixed
+  # for the twentycrm/twenty-app-dev image tag (which is published as vX.Y.Z).
+  TWENTY_VERSION: 2.58.0
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,7 +34,8 @@ jobs:
         # Pinned to a commit SHA (supply-chain hardening); was @main. Bump deliberately.
         uses: twentyhq/twenty/.github/actions/spawn-twenty-app-dev-test@6c956aeb2a2734fb830e522cd360ec4f26d5b2d7 # twentyhq/twenty main @ 2026-12-06
         with:
-          twenty-version: ${{ env.TWENTY_VERSION }}
+          # Image tags are v-prefixed (twentycrm/twenty-app-dev:vX.Y.Z).
+          twenty-version: v${{ env.TWENTY_VERSION }}
 
       - name: Enable Corepack
         run: corepack enable
@@ -40,7 +47,8 @@ jobs:
           cache: yarn
 
       - name: Install Twenty CLI
-        run: npm install -g twenty@2.58.0
+        # Same version as the spawned instance (single source: TWENTY_VERSION).
+        run: npm install -g twenty@${{ env.TWENTY_VERSION }}
 
       - name: Install dependencies
         run: yarn install --immutable
