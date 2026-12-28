@@ -9,6 +9,7 @@ import {
   TASK_PHASE_NAME_FIELD_UID,
   TASK_PRIORITY_FIELD_UID,
   TASK_TYPE_FIELD_UID,
+  TASK_VENDOR_FIELD_UID,
 } from 'src/constants/m4-identifiers';
 
 const TASK = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task;
@@ -29,6 +30,7 @@ export default defineView({
     { universalIdentifier: 'ce87b994-fac7-46a8-8a80-87a7dad19c5b', fieldMetadataUniversalIdentifier: TASK.fields.dueAt.universalIdentifier, position: 4, isVisible: true, size: 150 },
     { universalIdentifier: 'f1398819-d9fe-4353-9bae-cb27479da7cf', fieldMetadataUniversalIdentifier: TASK.fields.status.universalIdentifier, position: 5, isVisible: true, size: 130 },
     { universalIdentifier: '7ee697d8-94a1-40f1-bc82-6e0e586cd5dd', fieldMetadataUniversalIdentifier: TASK.fields.assignee.universalIdentifier, position: 6, isVisible: true, size: 160 },
+    { universalIdentifier: '8a1a6f24-86d1-46f4-bf2b-7d433d873124', fieldMetadataUniversalIdentifier: TASK_VENDOR_FIELD_UID, position: 7, isVisible: true, size: 160 },
   ],
   sorts: [
     {

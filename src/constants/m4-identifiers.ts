@@ -107,6 +107,10 @@ export const TASK_PRIORITY_FIELD_UID = '7f935702-699d-4022-a768-8b581ec4f0a6';
 export const TASK_TYPE_FIELD_UID = '5dfb53d1-4930-4213-bc8e-1baa8aa8973a';
 export const TASK_PHASE_NAME_FIELD_UID = 'b3059306-b10c-4869-9b7e-f19e610b46ae';
 export const TASK_ESCALATED_AT_FIELD_UID = 'c3df98fd-6c4d-4311-af36-ab59d15664d3';
+// "Linked vendor": which vendor is carrying out this task (owning side on Task,
+// inverse `tasks` on Vendor). Vendor object is M3; this relation is M4 execution.
+export const TASK_VENDOR_FIELD_UID = 'b7fdd9e2-a49f-431a-837a-17a9c7a9f88f';
+export const VENDOR_TASKS_FIELD_UID = '7556da17-5c46-483f-9129-7efc7093e398';
 
 export enum TaskPriority {
   LOW = 'LOW',
