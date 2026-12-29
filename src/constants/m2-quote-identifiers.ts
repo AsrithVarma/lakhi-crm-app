@@ -83,3 +83,61 @@ export const QUOTE_LINE_UNIT_OPTIONS: SelectOption[] = [
 export const QLI_QUOTE_FIELD_UID = '6995657a-a09e-4aa6-b55b-fe0b709a1a62';
 export const QLI_RATE_CARD_ITEM_FIELD_UID = 'f7530095-e66d-4604-8546-92df3ff27e5f';
 export const RATE_CARD_QUOTE_LINE_ITEMS_FIELD_UID = 'e833e75b-8d25-4b94-94ae-e1179f57b911';
+
+/* ----------------------------------------------------------------------------
+ * Logic functions (M2 / Phase 2 automations).
+ * -------------------------------------------------------------------------- */
+export const QUOTE_DRAFT_ON_VISIT_LOGIC_FUNCTION_UID = '960a5ea7-7b41-4bcb-94f3-c2624aef9a38';
+
+/* ----------------------------------------------------------------------------
+ * Quote Line Item — dimensional & pricing fields (M2 slice 2). These let a
+ * stored line feed the pricing engine (src/logic-functions/lib/quote-pricing.ts):
+ * a room/section holds line items priced by W x H / area / qty / lump sum /
+ * as-per-design, in feet or inches. The enum string VALUES match the engine's
+ * PricingMode / LengthUnit / SectionKind types exactly (1:1 mapping).
+ * -------------------------------------------------------------------------- */
+export const QLI_PRICING_MODE_FIELD_UID = '822c2300-aa57-49a1-8c27-bc905152c00d';
+export const QLI_WIDTH_FIELD_UID = 'b89ddfa9-0786-44a6-9db0-365b2ad5e2b4';
+export const QLI_HEIGHT_FIELD_UID = 'dcc9bc9d-b0fc-4c58-b260-4a518770956f';
+export const QLI_LENGTH_UNIT_FIELD_UID = '3653eaaf-3c39-4fd1-99d7-13cbc3d5c2f5';
+export const QLI_AREA_FIELD_UID = '5d58a2ba-3805-4af3-9ead-8a6235cd6b4c';
+export const QLI_SECTION_CODE_FIELD_UID = 'be76988a-624a-4f72-858b-29fcdbe4372c';
+export const QLI_ROOM_FIELD_UID = '8e13f807-3676-490d-a3af-6fbde132195b';
+export const QLI_SECTION_KIND_FIELD_UID = '0c5482b6-4077-4ccd-a727-c4361f2bb2be';
+export const QLI_ZONE_FIELD_UID = 'a1ff8854-7dde-4832-89d6-9bf74097ac6e';
+
+export enum QuotePricingMode {
+  DIMENSIONED = 'DIMENSIONED',
+  AREA = 'AREA',
+  PER_UNIT = 'PER_UNIT',
+  LUMP_SUM = 'LUMP_SUM',
+  AS_PER_DESIGN = 'AS_PER_DESIGN',
+}
+
+export const QLI_PRICING_MODE_OPTIONS: SelectOption[] = [
+  { id: 'ff8ad03a-ee0c-4345-bb8b-2ef080dc8360', value: QuotePricingMode.DIMENSIONED, label: 'Dimensioned (W × H)', position: 0, color: 'blue' },
+  { id: '3ad10e8d-fee2-4bef-a204-94a69a46699c', value: QuotePricingMode.AREA, label: 'Area (sq ft)', position: 1, color: 'green' },
+  { id: '26293220-aba9-4fbd-95ed-b43e56e8b16c', value: QuotePricingMode.PER_UNIT, label: 'Per unit (qty)', position: 2, color: 'orange' },
+  { id: '48af2fe6-a7af-40f0-9e8e-f13e5f311a87', value: QuotePricingMode.LUMP_SUM, label: 'Lump sum', position: 3, color: 'gray' },
+  { id: 'e53017e1-4c89-4183-92a9-16ea7c5b5a09', value: QuotePricingMode.AS_PER_DESIGN, label: 'As per design', position: 4, color: 'purple' },
+];
+
+export enum QuoteLengthUnit {
+  FT = 'FT',
+  INCH = 'INCH',
+}
+
+export const QLI_LENGTH_UNIT_OPTIONS: SelectOption[] = [
+  { id: '3b8ec376-3cec-4a8c-9a42-7c851e213805', value: QuoteLengthUnit.FT, label: 'Feet', position: 0, color: 'blue' },
+  { id: '53b0ad19-5c80-4314-8b26-a9d4738617db', value: QuoteLengthUnit.INCH, label: 'Inches', position: 1, color: 'green' },
+];
+
+export enum QuoteSectionKind {
+  WOODWORK = 'WOODWORK',
+  SERVICES = 'SERVICES',
+}
+
+export const QLI_SECTION_KIND_OPTIONS: SelectOption[] = [
+  { id: '4ab9ff89-5cd1-4569-9e43-1bc3f26bb64e', value: QuoteSectionKind.WOODWORK, label: 'Woodwork', position: 0, color: 'blue' },
+  { id: '34f488bf-b3dd-43c3-bcf6-bcd41bdfb643', value: QuoteSectionKind.SERVICES, label: 'Services & finishing', position: 1, color: 'sky' },
+];
