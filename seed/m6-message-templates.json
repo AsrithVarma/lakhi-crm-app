@@ -26,8 +26,8 @@
       "trigger": "QUOTE_SENT",
       "channel": "WHATSAPP",
       "language": "EN",
-      "body": "Hi {{clientName}}, your quote from Lakhi Interiors is ready — ₹{{quoteAmount}} for {{projectScope}}. We've shared the details and are happy to walk you through it. Reply with any questions.",
-      "placeholders": "{{clientName}}, {{quoteAmount}}, {{projectScope}}",
+      "body": "Hi {{clientName}}, your quote from Lakhi Interiors is ready — ₹{{quoteAmount}} for {{projectScope}}. Download it here: {{quoteLink}} — happy to walk you through it. Reply with any questions.",
+      "placeholders": "{{clientName}}, {{quoteAmount}}, {{projectScope}}, {{quoteLink}}",
       "metaApprovalStatus": "NOT_SUBMITTED",
       "isActive": true
     },

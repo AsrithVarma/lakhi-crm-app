@@ -107,6 +107,24 @@ export async function getOpportunityForQuote(
   return { id: String(o.id), name: o.name ?? null, finishTier: o.finishTier ?? null };
 }
 
+/** Opportunity fields the messaging layer needs: display name + point-of-contact FK. */
+export async function getOpportunityForMessaging(
+  client: GenqlClient,
+  id: string,
+): Promise<{ id: string; name: string | null; pointOfContactId: string | null } | null> {
+  const res = await client.query({
+    opportunity: {
+      __args: { filter: { id: { eq: id } } },
+      id: true,
+      name: true,
+      pointOfContactId: true,
+    },
+  });
+  const o = res?.opportunity;
+  if (!o?.id) return null;
+  return { id: String(o.id), name: o.name ?? null, pointOfContactId: o.pointOfContactId ?? null };
+}
+
 export async function getActiveRateCardItems(client: GenqlClient): Promise<RateCardLike[]> {
   const res = await client.query({
     rateCardItems: {
@@ -204,6 +222,43 @@ export async function getQuoteForAcceptance(client: GenqlClient, id: string): Pr
     grandTotalInr: moneyToInr(q.grandTotal),
     opportunityId: q.opportunityId ?? null,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Manual "send quote on WhatsApp"                                            */
+/* -------------------------------------------------------------------------- */
+
+export type QuoteForWhatsapp = {
+  id: string;
+  sendOnWhatsapp: boolean;
+  opportunityId: string | null;
+  grandTotalInr: number | null;
+};
+
+/** Read the fields the manual WhatsApp send needs (scalar-only, app-role safe). */
+export async function getQuoteForWhatsapp(client: GenqlClient, id: string): Promise<QuoteForWhatsapp | null> {
+  const res = await client.query({
+    quote: {
+      __args: { filter: { id: { eq: id } } },
+      id: true,
+      sendOnWhatsapp: true,
+      opportunityId: true,
+      grandTotal: { amountMicros: true, currencyCode: true },
+    },
+  });
+  const q = res?.quote;
+  if (!q?.id) return null;
+  return {
+    id: String(q.id),
+    sendOnWhatsapp: q.sendOnWhatsapp === true,
+    opportunityId: q.opportunityId ?? null,
+    grandTotalInr: moneyToInr(q.grandTotal),
+  };
+}
+
+/** Set the Quote "Send on WhatsApp" flag (used to consume it once handled). */
+export async function setQuoteSendOnWhatsapp(client: GenqlClient, quoteId: string, value: boolean): Promise<void> {
+  await client.mutation({ updateQuote: { __args: { id: quoteId, data: { sendOnWhatsapp: value } }, id: true } });
 }
 
 /* -------------------------------------------------------------------------- */

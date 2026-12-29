@@ -46,6 +46,12 @@ export const WHATSAPP_WEBHOOK_SECRET_VARIABLE_UID = 'f7de6f1a-80b4-4126-91ba-33b
 /** Record-event: new lead (Opportunity created) → WhatsApp acknowledgement. */
 export const LEAD_ACKNOWLEDGEMENT_LOGIC_FUNCTION_UID = '266913a0-e043-4824-900a-7995d08e859a';
 
+/** Record-event: Quote "Send on WhatsApp" ticked → send the client the quote (QUOTE_SENT). */
+export const QUOTE_SEND_WHATSAPP_LOGIC_FUNCTION_UID = '40981f37-27f7-4383-a322-c875ae5fe316';
+
+/** Boolean field on Quote: staff tick it to send the quote to the client over WhatsApp. */
+export const QUOTE_SEND_WHATSAPP_FIELD_UID = 'b4d13c63-02f9-4771-a842-d09ef6892750';
+
 /** HTTP webhook: inbound WhatsApp reply → log on the Person. */
 export const WHATSAPP_INBOUND_LOGIC_FUNCTION_UID = '13911653-9630-4014-8981-4802ba5ea1d7';
 
