@@ -62,6 +62,8 @@ export type QuoteDocument = {
   grandTotal: number;
   paymentStages: PaymentStage[];
   deliveryDays?: number | null;
+  /** Standard scope from the matching Scope Template; omitted/empty → no Scope block. */
+  scope?: { inclusions: string[]; exclusions: string[] } | null;
   materialSpecs?: { category: string; spec: string }[];
   terms?: string[];
   warranty?: string | null;
@@ -255,6 +257,16 @@ export const buildQuoteHtml = (doc: QuoteDocument): string => {
       ? `<p class="delivery">Delivery: project completion in <strong>${esc(doc.deliveryDays)} working days</strong> from the date of approved 2D drawings.</p>`
       : '';
 
+  const incl = doc.scope?.inclusions ?? [];
+  const excl = doc.scope?.exclusions ?? [];
+  const scopeHtml =
+    incl.length > 0 || excl.length > 0
+      ? `
+  <h2>Project scope</h2>
+  ${incl.length > 0 ? `<p class="scope-k">Inclusions</p><ul class="scope">${incl.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+  ${excl.length > 0 ? `<p class="scope-k">Exclusions</p><ul class="scope excl">${excl.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`
+      : '';
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -295,6 +307,10 @@ export const buildQuoteHtml = (doc: QuoteDocument): string => {
   .spec-k { font-weight: 600; width: 160px; }
   ul.terms { margin: 6px 0; padding-left: 18px; }
   ul.terms li { margin: 3px 0; }
+  .scope-k { font-weight: 600; margin: 8px 0 2px; color: ${LAKHI_INK}; }
+  ul.scope { margin: 2px 0 6px; padding-left: 18px; }
+  ul.scope li { margin: 2px 0; }
+  ul.scope.excl li { color: ${LAKHI_INK_MUTED}; }
   .warranty { background: ${'rgba(120,184,56,0.10)'}; border-left: 3px solid ${LAKHI_GREEN}; padding: 8px 12px; margin-top: 8px; border-radius: 4px; }
   .sign { display: flex; justify-content: space-between; margin-top: 40px; }
   .sign div { width: 45%; border-top: 1px solid ${LAKHI_INK}; padding-top: 6px; font-size: 11px; color: ${LAKHI_INK_MUTED}; }
@@ -334,6 +350,7 @@ export const buildQuoteHtml = (doc: QuoteDocument): string => {
     <tbody>${paymentRows}</tbody>
   </table>
   ${delivery}
+  ${scopeHtml}
 
   <h2>Material specifications</h2>
   <table class="spec"><tbody>${specRows}</tbody></table>

@@ -31,6 +31,7 @@ import {
   getOpportunityForQuote,
   getQuoteForDocument,
   getQuoteLineItemsForDocument,
+  getScopeTemplateForProjectType,
 } from 'src/logic-functions/lib/quote-client';
 import {
   buildPaymentStages,
@@ -59,6 +60,10 @@ const toDdMmYyyy = (iso: string | null): string | null => {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
+
+/** Split a multi-line text field into trimmed, non-empty lines. */
+const toLines = (text: string | null): string[] =>
+  (text ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
 
 const errorPage = (title: string, message: string, status: number): Response =>
   new Response(
@@ -107,6 +112,13 @@ export default defineLogicFunction({
           : Promise.resolve(null),
       ]);
 
+      const scopeTemplate = opp?.projectType
+        ? await getScopeTemplateForProjectType(client, opp.projectType)
+        : null;
+      const scope = scopeTemplate
+        ? { inclusions: toLines(scopeTemplate.inclusions), exclusions: toLines(scopeTemplate.exclusions) }
+        : null;
+
       const sections = draftLinesToDocSections(lines);
       const woodworkTotal = sections
         .filter((s) => s.kind === 'WOODWORK')
@@ -130,6 +142,7 @@ export default defineLogicFunction({
         servicesTotal,
         grandTotal,
         paymentStages: buildPaymentStages(grandTotal),
+        scope,
         notes: quote.notes,
       };
 

@@ -94,18 +94,24 @@ export async function getMeasurementsForVisit(client: GenqlClient, siteVisitId: 
 export async function getOpportunityForQuote(
   client: GenqlClient,
   id: string,
-): Promise<{ id: string; name: string | null; finishTier: string | null } | null> {
+): Promise<{ id: string; name: string | null; finishTier: string | null; projectType: string | null } | null> {
   const res = await client.query({
     opportunity: {
       __args: { filter: { id: { eq: id } } },
       id: true,
       name: true,
       finishTier: true,
+      projectType: true,
     },
   });
   const o = res?.opportunity;
   if (!o?.id) return null;
-  return { id: String(o.id), name: o.name ?? null, finishTier: o.finishTier ?? null };
+  return {
+    id: String(o.id),
+    name: o.name ?? null,
+    finishTier: o.finishTier ?? null,
+    projectType: o.projectType ?? null,
+  };
 }
 
 /** Opportunity fields the messaging layer needs: display name + point-of-contact FK. */

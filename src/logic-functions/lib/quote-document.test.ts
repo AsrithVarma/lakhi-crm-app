@@ -159,3 +159,32 @@ describe('draftLinesToDocSections', () => {
     expect(secs[2].kind).toBe('SERVICES');
   });
 });
+
+describe('buildQuoteHtml scope block (Phase 2 slice 1)', () => {
+  it('renders a Project scope block with inclusions and exclusions when present', () => {
+    const html = buildQuoteHtml({
+      ...doc,
+      scope: {
+        inclusions: ['Modular kitchen with soft-close', 'Two wardrobes'],
+        exclusions: ['Civil & plumbing work', 'Loose furniture'],
+      },
+    });
+    expect(html).toContain('Project scope');
+    expect(html).toContain('Modular kitchen with soft-close');
+    expect(html).toContain('Two wardrobes');
+    expect(html).toContain('Civil &amp; plumbing work');
+    expect(html).toContain('Loose furniture');
+  });
+
+  it('renders no Project scope block when scope is absent and does not crash', () => {
+    expect(buildQuoteHtml(doc)).not.toContain('Project scope');
+    expect(buildQuoteHtml({ ...doc, scope: null })).not.toContain('Project scope');
+    expect(buildQuoteHtml({ ...doc, scope: { inclusions: [], exclusions: [] } })).not.toContain('Project scope');
+  });
+
+  it('escapes scope text', () => {
+    const html = buildQuoteHtml({ ...doc, scope: { inclusions: ['<script>x</script>'], exclusions: [] } });
+    expect(html).not.toContain('<script>x</script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+});
