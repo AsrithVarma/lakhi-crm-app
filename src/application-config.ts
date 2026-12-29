@@ -16,6 +16,10 @@ import {
   WHATSAPP_WEBHOOK_VERIFY_TOKEN_VARIABLE_UID,
 } from 'src/constants/m6-automation-identifiers';
 import {
+  PUBLIC_BASE_URL_ENV,
+  PUBLIC_BASE_URL_VARIABLE_UID,
+} from 'src/constants/m2-quote-identifiers';
+import {
   APP_DESCRIPTION,
   APP_DISPLAY_NAME,
   APPLICATION_UNIVERSAL_IDENTIFIER,
@@ -40,6 +44,21 @@ export default defineApplication({
       isSecret: false,
       scope: 'WORKSPACE',
       value: 'http://server:3000',
+    },
+
+    // Public origin a staff browser can reach — used to build the clickable
+    // "Document" link on each Quote (<base>/s/quote-document?quoteId=…). This is
+    // the PUBLIC URL (not the internal one above): set it to your real server
+    // address in production, e.g. https://crm.lakhiinteriors.com. Default suits
+    // local dev. Not a secret; never holds credentials.
+    [PUBLIC_BASE_URL_ENV]: {
+      universalIdentifier: PUBLIC_BASE_URL_VARIABLE_UID,
+      label: 'Public base URL',
+      description:
+        'Public origin (no trailing slash) staff browsers use to open the branded quote document, e.g. https://crm.example.com. Default suits local dev (http://localhost:3000).',
+      isSecret: false,
+      scope: 'WORKSPACE',
+      value: 'http://localhost:3000',
     },
 
     // --- M6 WhatsApp (provider-agnostic) ---------------------------------------

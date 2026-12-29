@@ -205,3 +205,136 @@ export async function getQuoteForAcceptance(client: GenqlClient, id: string): Pr
     opportunityId: q.opportunityId ?? null,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Quote document export (branded HTML render)                                */
+/* -------------------------------------------------------------------------- */
+
+export type QuoteForDocument = {
+  id: string;
+  name: string | null;
+  version: number | null;
+  status: string | null;
+  notes: string | null;
+  createdAt: string | null;
+  opportunityId: string | null;
+  grandTotalInr: number | null;
+};
+
+/** Read a quote's header/total fields for the branded document (scalar-only). */
+export async function getQuoteForDocument(client: GenqlClient, id: string): Promise<QuoteForDocument | null> {
+  const res = await client.query({
+    quote: {
+      __args: { filter: { id: { eq: id } } },
+      id: true,
+      name: true,
+      version: true,
+      status: true,
+      notes: true,
+      createdAt: true,
+      opportunityId: true,
+      grandTotal: { amountMicros: true, currencyCode: true },
+    },
+  });
+  const q = res?.quote;
+  if (!q?.id) return null;
+  return {
+    id: String(q.id),
+    name: q.name ?? null,
+    version: q.version ?? null,
+    status: q.status ?? null,
+    notes: q.notes ?? null,
+    createdAt: q.createdAt ?? null,
+    opportunityId: q.opportunityId ?? null,
+    grandTotalInr: moneyToInr(q.grandTotal),
+  };
+}
+
+export type QuoteDocumentLink = {
+  primaryLinkLabel: string;
+  primaryLinkUrl: string;
+  secondaryLinks: { label: string; url: string }[];
+};
+
+/** Current value of a quote's Document link field (primary URL only; app-role safe). */
+export async function getQuoteDocumentLinkUrl(client: GenqlClient, quoteId: string): Promise<string | null> {
+  const res = await client.query({
+    quote: {
+      __args: { filter: { id: { eq: quoteId } } },
+      id: true,
+      document: { primaryLinkUrl: true },
+    },
+  });
+  const url = (res?.quote?.document as { primaryLinkUrl?: string | null } | null)?.primaryLinkUrl;
+  return url ? String(url) : null;
+}
+
+/** Set a quote's Document link field (branded-export URL, Open + Download). */
+export async function setQuoteDocumentLink(
+  client: GenqlClient,
+  quoteId: string,
+  document: QuoteDocumentLink,
+): Promise<void> {
+  await client.mutation({ updateQuote: { __args: { id: quoteId, data: { document } }, id: true } });
+}
+
+export type QuoteLineForDocument = {
+  sectionCode: string;
+  sectionKind: 'WOODWORK' | 'SERVICES';
+  room: string | null;
+  name: string;
+  width: number | null;
+  height: number | null;
+  lengthUnit: 'FT' | 'INCH' | null;
+  areaSqft: number | null;
+  rate: number | null;
+  amount: number | null;
+  pricingMode: string | null;
+};
+
+/** Read a quote's line items for the branded document, ordered as drafted (lineOrder asc). */
+export async function getQuoteLineItemsForDocument(
+  client: GenqlClient,
+  quoteId: string,
+): Promise<QuoteLineForDocument[]> {
+  const res = await client.query({
+    quoteLineItems: {
+      __args: { filter: { quoteId: { eq: quoteId } }, first: 200 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          sectionCode: true,
+          sectionKind: true,
+          room: true,
+          pricingMode: true,
+          width: true,
+          height: true,
+          lengthUnit: true,
+          areaSqft: true,
+          lineOrder: true,
+          rate: { amountMicros: true, currencyCode: true },
+          amount: { amountMicros: true, currencyCode: true },
+        },
+      },
+    },
+  });
+  const edges = res?.quoteLineItems?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .sort((a: any, b: any) => Number(a.lineOrder ?? 0) - Number(b.lineOrder ?? 0))
+    .map((n: any) => ({
+      sectionCode: String(n.sectionCode ?? ''),
+      sectionKind: n.sectionKind === 'SERVICES' ? 'SERVICES' : 'WOODWORK',
+      room: n.room ?? null,
+      name: String(n.name ?? ''),
+      width: n.width ?? null,
+      height: n.height ?? null,
+      lengthUnit: n.lengthUnit === 'INCH' ? 'INCH' : n.lengthUnit === 'FT' ? 'FT' : null,
+      areaSqft: n.areaSqft ?? null,
+      rate: moneyToInr(n.rate),
+      amount: moneyToInr(n.amount),
+      pricingMode: n.pricingMode ?? null,
+    }));
+}
