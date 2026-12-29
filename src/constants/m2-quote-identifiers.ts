@@ -88,6 +88,8 @@ export const RATE_CARD_QUOTE_LINE_ITEMS_FIELD_UID = 'e833e75b-8d25-4b94-94ae-e11
  * Logic functions (M2 / Phase 2 automations).
  * -------------------------------------------------------------------------- */
 export const QUOTE_DRAFT_ON_VISIT_LOGIC_FUNCTION_UID = '960a5ea7-7b41-4bcb-94f3-c2624aef9a38';
+/** On a Quote reaching Accepted: promote its Opportunity to Won (fires auto-plan). */
+export const QUOTE_ACCEPTED_LOGIC_FUNCTION_UID = 'c7a4e1b9-2d6f-4a83-9b1e-5f0c3d8a46e2';
 
 /* ----------------------------------------------------------------------------
  * Quote Line Item — dimensional & pricing fields (M2 slice 2). These let a

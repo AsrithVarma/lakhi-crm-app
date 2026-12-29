@@ -163,3 +163,31 @@ export async function createQuoteLineItem(client: GenqlClient, data: Record<stri
   const res = await client.mutation({ createQuoteLineItem: { __args: { data }, id: true } });
   return res?.createQuoteLineItem?.id ?? null;
 }
+
+export type QuoteForAcceptance = {
+  id: string;
+  status: string | null;
+  grandTotalInr: number | null;
+  opportunityId: string | null;
+};
+
+/** Read the fields needed to act on a quote reaching Accepted (scalar-only, app-role safe). */
+export async function getQuoteForAcceptance(client: GenqlClient, id: string): Promise<QuoteForAcceptance | null> {
+  const res = await client.query({
+    quote: {
+      __args: { filter: { id: { eq: id } } },
+      id: true,
+      status: true,
+      opportunityId: true,
+      grandTotal: { amountMicros: true, currencyCode: true },
+    },
+  });
+  const q = res?.quote;
+  if (!q?.id) return null;
+  return {
+    id: String(q.id),
+    status: q.status ?? null,
+    grandTotalInr: moneyToInr(q.grandTotal),
+    opportunityId: q.opportunityId ?? null,
+  };
+}
