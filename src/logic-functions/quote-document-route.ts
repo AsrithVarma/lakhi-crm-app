@@ -1,12 +1,14 @@
 /**
  * M2 / Phase 2 — Branded quote document export (HTTP route).
  *
- *   GET /quote-document?quoteId=<uuid>[&download=1]
- *     → the quote rendered as the Lakhi-branded, print/share-ready HTML document
- *       (the same pure builder as Slice 4, src/logic-functions/lib/quote-document.ts).
- *       Open it and "Save as PDF" to send over email/WhatsApp, or add &download=1
- *       to get it straight as a downloadable .html file. Always reflects the
- *       quote's current line items + totals (nothing is stored or cached).
+ *   GET /quote-document?quoteId=<uuid>[&format=pdf][&download=1]
+ *     → the quote rendered as the Lakhi-branded, share-ready document. Default is
+ *       the HTML document (the Slice 4 builder, src/logic-functions/lib/quote-document.ts).
+ *       &format=pdf downloads a true PDF (pdf-lib, src/logic-functions/lib/quote-pdf.ts)
+ *       in one click — no browser "Save as PDF" step (the bytes travel base64 inside a
+ *       self-downloading page, since the runtime can't emit raw binary). For the HTML
+ *       document, &download=1 forces a .html attachment rather than inline view. Always
+ *       reflects the quote's current line items + totals (nothing is stored or cached).
  *
  * Auth: isAuthRequired is false, because a browser navigation to this link does
  * not carry an API token — making it auth-required would 401 every click. A quote
@@ -34,11 +36,20 @@ import {
   buildPaymentStages,
   buildQuoteHtml,
   draftLinesToDocSections,
+  type QuoteDocument,
 } from 'src/logic-functions/lib/quote-document';
+import { buildQuotePdf, pdfDownloadPage } from 'src/logic-functions/lib/quote-pdf';
 import { appClient } from 'src/logic-functions/lib/twenty-client';
 
 const HTML_HEADERS = { 'content-type': 'text/html; charset=utf-8' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Filesystem-safe base name from the quote name, e.g. "QT-2026-021". */
+const safeFileBase = (name: string | null): string =>
+  (name ?? 'quote')
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'quote';
 
 /** DD/MM/YYYY (Lakhi UI / export convention) from an ISO timestamp. */
 const toDdMmYyyy = (iso: string | null): string | null => {
@@ -61,7 +72,7 @@ export default defineLogicFunction({
   universalIdentifier: QUOTE_DOCUMENT_ROUTE_LOGIC_FUNCTION_UID,
   name: 'quote-document-route',
   description:
-    'GET /quote-document?quoteId=… → the quote as the branded, print/share-ready HTML document (add &download=1 for a downloadable file). Read-only; sell prices only.',
+    'GET /quote-document?quoteId=… → the quote as the branded, share-ready document: HTML by default, &format=pdf for a true one-click PDF (add &download=1 to force a file download). Read-only; sell prices only.',
   timeoutSeconds: 20,
   httpRouteTriggerSettings: {
     path: QUOTE_DOCUMENT_ROUTE,
@@ -73,6 +84,7 @@ export default defineLogicFunction({
     const wantDownload = ['1', 'true', 'yes'].includes(
       (event.queryStringParameters?.download ?? '').toLowerCase(),
     );
+    const wantPdf = (event.queryStringParameters?.format ?? '').toLowerCase() === 'pdf';
 
     if (!quoteId) {
       return errorPage('Quote document', 'Add <code>?quoteId=&lt;id&gt;</code> to the URL.', 400);
@@ -104,7 +116,7 @@ export default defineLogicFunction({
         .reduce((t, s) => t + s.subtotal, 0);
       const grandTotal = quote.grandTotalInr ?? woodworkTotal + servicesTotal;
 
-      const html = buildQuoteHtml({
+      const doc: QuoteDocument = {
         header: {
           quoteNumber: quote.name ?? 'Quotation',
           version: quote.version,
@@ -119,16 +131,25 @@ export default defineLogicFunction({
         grandTotal,
         paymentStages: buildPaymentStages(grandTotal),
         notes: quote.notes,
-      });
+      };
 
+      const fileBase = safeFileBase(quote.name);
+
+      if (wantPdf) {
+        // True one-click PDF. The route can only emit a string body (the runtime
+        // JSON-stringifies non-strings and re-encodes strings as UTF-8, which would
+        // corrupt binary), so pdf-lib's bytes travel as base64 inside a tiny page
+        // that rebuilds the file and downloads it. One click on the link → a .pdf.
+        const bytes = await buildQuotePdf(doc);
+        const base64 = Buffer.from(bytes).toString('base64');
+        const page = pdfDownloadPage(base64, `Lakhi-${fileBase}.pdf`);
+        return new Response(page, { status: 200, headers: { ...HTML_HEADERS } });
+      }
+
+      const html = buildQuoteHtml(doc);
       const headers: Record<string, string> = { ...HTML_HEADERS };
       if (wantDownload) {
-        const safe =
-          (quote.name ?? 'quote')
-            .replace(/[^\w.-]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 60) || 'quote';
-        headers['content-disposition'] = `attachment; filename="Lakhi-${safe}.html"`;
+        headers['content-disposition'] = `attachment; filename="Lakhi-${fileBase}.html"`;
       }
       return new Response(html, { status: 200, headers });
     } catch (err) {
