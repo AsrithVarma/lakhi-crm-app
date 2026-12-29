@@ -3,9 +3,9 @@
  *
  * When a Quote is created (auto-drafted from a site visit, or added by hand), set
  * its Document LINKS field to the branded-export URL so staff get a one-click
- * "Open" (view → Save as PDF for email/WhatsApp) and "Download" straight on the
- * Quote record page. The document is rendered fresh by the quote-document-route
- * HTTP route; this function only writes the link that points at it.
+ * "Download PDF" (a true .pdf ready to email/WhatsApp) plus an "Open in browser"
+ * HTML view, straight on the Quote record page. The document is rendered fresh by
+ * the quote-document-route HTTP route; this function only writes the links.
  *
  * The public base comes from the LAKHI_PUBLIC_BASE_URL app variable (never
  * hard-coded): full URL = <public base> + '/s' + '/quote-document?quoteId=<id>'.
@@ -56,14 +56,16 @@ export default defineLogicFunction({
 
       const base = (process.env[PUBLIC_BASE_URL_ENV] ?? 'http://localhost:3000').replace(/\/+$/, '');
       const docUrl = `${base}${APP_ROUTE_PREFIX}${QUOTE_DOCUMENT_ROUTE}?quoteId=${quoteId}`;
+      const pdfUrl = `${docUrl}&format=pdf`;
 
       await setQuoteDocumentLink(client, quoteId, {
-        primaryLinkLabel: 'Open / print',
-        primaryLinkUrl: docUrl,
-        secondaryLinks: [{ label: 'Download file', url: `${docUrl}&download=1` }],
+        // Primary = true one-click PDF download, ready to email / WhatsApp.
+        primaryLinkLabel: 'Download PDF',
+        primaryLinkUrl: pdfUrl,
+        secondaryLinks: [{ label: 'Open in browser', url: docUrl }],
       });
 
-      return { quoteId, documentUrl: docUrl };
+      return { quoteId, documentUrl: docUrl, pdfUrl };
     } catch (err) {
       console.error(
         '[quote-document-link] error for quote',
