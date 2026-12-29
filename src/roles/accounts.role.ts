@@ -35,7 +35,7 @@ import {
   GOAL_OBJECT_UID,
   KPI_SNAPSHOT_OBJECT_UID,
 } from 'src/constants/m5-identifiers';
-import { MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
+import { MESSAGE_LOG_OBJECT_UID, MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
 
 const rw = {
   canReadObjectRecords: true,
@@ -91,5 +91,6 @@ export default defineRole({
     { objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: AD_SPEND_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: MESSAGE_TEMPLATE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: MESSAGE_LOG_OBJECT_UID, ...ro },
   ],
 });
