@@ -388,6 +388,10 @@ export async function buildQuotePdf(doc: QuoteDocument): Promise<Uint8Array> {
   };
   totalRow('Woodwork total', rs(doc.woodworkTotal), font, INK);
   totalRow('Services & finishing (K)', rs(doc.servicesTotal), font, INK);
+  if (doc.charges) {
+    if (doc.charges.flatCharge !== 0) totalRow(doc.charges.flatChargeLabel, rs(doc.charges.flatCharge), font, INK);
+    if (doc.charges.adjustment !== 0) totalRow('Rounding adjustment', rs(doc.charges.adjustment), font, INK);
+  }
   page.drawLine({ start: { x: totalsLeft, y: y + 6 }, end: { x: MX + CW, y: y + 6 }, thickness: 1.2, color: PINK });
   y -= 2;
   totalRow('Grand total', rs(doc.grandTotal), bold, PINK, 13);

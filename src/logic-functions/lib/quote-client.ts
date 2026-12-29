@@ -462,6 +462,26 @@ export async function createQuotePricingSettings(
   return res?.createQuotePricingSettings?.id ?? null;
 }
 
+/**
+ * Active flat charge (amount + its display label) for the quote document's totals
+ * block. Display-only — the engine reads flatChargeAmount via getActivePricingRules;
+ * this also returns the label (not part of the pure PricingRules type). null when
+ * there is no active settings record.
+ */
+export async function getActiveFlatCharge(
+  client: GenqlClient,
+): Promise<{ amount: number; label: string } | null> {
+  const res = await client.query({
+    quotePricingSettingsItems: {
+      __args: { filter: { isActive: { eq: true } }, first: 1 },
+      edges: { node: { flatChargeAmount: { amountMicros: true, currencyCode: true }, flatChargeLabel: true } },
+    },
+  });
+  const n = res?.quotePricingSettingsItems?.edges?.[0]?.node;
+  if (!n) return null;
+  return { amount: moneyToInr(n.flatChargeAmount) ?? 0, label: n.flatChargeLabel ?? '' };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Scope Template (Phase 2 slice 1 — scope text on the quote document)        */
 /* -------------------------------------------------------------------------- */

@@ -28,11 +28,13 @@ import {
   QUOTE_DOCUMENT_ROUTE_LOGIC_FUNCTION_UID,
 } from 'src/constants/m2-quote-identifiers';
 import {
+  getActiveFlatCharge,
   getOpportunityForQuote,
   getQuoteForDocument,
   getQuoteLineItemsForDocument,
   getScopeTemplateForProjectType,
 } from 'src/logic-functions/lib/quote-client';
+import { round2 } from 'src/logic-functions/lib/quote-pricing';
 import {
   buildPaymentStages,
   buildQuoteHtml,
@@ -105,11 +107,12 @@ export default defineLogicFunction({
         return errorPage('Quote not found', 'No quote matches that id.', 404);
       }
 
-      const [lines, opp] = await Promise.all([
+      const [lines, opp, flat] = await Promise.all([
         getQuoteLineItemsForDocument(client, quoteId),
         quote.opportunityId
           ? getOpportunityForQuote(client, quote.opportunityId)
           : Promise.resolve(null),
+        getActiveFlatCharge(client),
       ]);
 
       const scopeTemplate = opp?.projectType
@@ -128,6 +131,17 @@ export default defineLogicFunction({
         .reduce((t, s) => t + s.subtotal, 0);
       const grandTotal = quote.grandTotalInr ?? woodworkTotal + servicesTotal;
 
+      // Reconcile the stored grand total back to the displayed line totals so the
+      // document always foots: show the active flat charge (labelled) and whatever
+      // rounding/floor remains as a single adjustment. Neutral rules → flat 0 and
+      // adjustment 0 (grandTotal === line sum) → no rows, unchanged from before.
+      const flatCharge = flat?.amount ?? 0;
+      const adjustment = round2(grandTotal - woodworkTotal - servicesTotal - flatCharge);
+      const charges =
+        flatCharge !== 0 || adjustment !== 0
+          ? { flatCharge, flatChargeLabel: flat?.label?.trim() || 'Additional charges', adjustment }
+          : null;
+
       const doc: QuoteDocument = {
         header: {
           quoteNumber: quote.name ?? 'Quotation',
@@ -141,6 +155,7 @@ export default defineLogicFunction({
         woodworkTotal,
         servicesTotal,
         grandTotal,
+        charges,
         paymentStages: buildPaymentStages(grandTotal),
         scope,
         notes: quote.notes,

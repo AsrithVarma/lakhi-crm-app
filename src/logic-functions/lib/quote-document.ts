@@ -60,6 +60,13 @@ export type QuoteDocument = {
   woodworkTotal: number;
   servicesTotal: number;
   grandTotal: number;
+  /**
+   * Grand-total-level charges that are NOT in any line amount, shown so the
+   * document foots: a flat charge (labelled) and a rounding/floor adjustment.
+   * woodworkTotal + servicesTotal + flatCharge + adjustment === grandTotal.
+   * Omitted/null (or all-zero) → no rows, so a neutral-rules quote is unchanged.
+   */
+  charges?: { flatCharge: number; flatChargeLabel: string; adjustment: number } | null;
   paymentStages: PaymentStage[];
   deliveryDays?: number | null;
   /** Standard scope from the matching Scope Template; omitted/empty → no Scope block. */
@@ -227,6 +234,18 @@ const headerMeta = (h: QuoteDocHeader): string => {
     .join('');
 };
 
+/** Totals rows for grand-total-level charges; empty string when there are none. */
+const chargeRows = (charges: QuoteDocument['charges']): string => {
+  if (!charges) return '';
+  const flat = charges.flatCharge !== 0
+    ? `\n    <tr><td>${esc(charges.flatChargeLabel)}</td><td class="num">${formatInr(charges.flatCharge)}</td></tr>`
+    : '';
+  const adj = charges.adjustment !== 0
+    ? `\n    <tr><td>Rounding adjustment</td><td class="num">${formatInr(charges.adjustment)}</td></tr>`
+    : '';
+  return flat + adj;
+};
+
 /** Build the complete branded, print-ready HTML document for a quote. */
 export const buildQuoteHtml = (doc: QuoteDocument): string => {
   const specs = doc.materialSpecs ?? DEFAULT_MATERIAL_SPECS;
@@ -339,7 +358,7 @@ export const buildQuoteHtml = (doc: QuoteDocument): string => {
 
   <table class="totals">
     <tr><td>Woodwork total</td><td class="num">${formatInr(doc.woodworkTotal)}</td></tr>
-    <tr><td>Services &amp; finishing (K)</td><td class="num">${formatInr(doc.servicesTotal)}</td></tr>
+    <tr><td>Services &amp; finishing (K)</td><td class="num">${formatInr(doc.servicesTotal)}</td></tr>${chargeRows(doc.charges)}
     <tr class="grand"><td>Grand total</td><td class="num">${formatInr(doc.grandTotal)}</td></tr>
   </table>
   <p class="words">Rupees ${esc(inrInWords(doc.grandTotal))} only (excluding GST).</p>
