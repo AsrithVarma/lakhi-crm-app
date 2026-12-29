@@ -18,7 +18,7 @@ copies as needed.
 |---|---|---|---|
 | Lead acknowledgement | WhatsApp | Hi {{clientName}}, thank you for reaching out to Lakhi Interiors! We've received your enquiry and our team will call you shortly. — Team Lakhi Interiors | clientName |
 | Consultation reminder | WhatsApp | Hi {{clientName}}, a reminder for your design consultation with Lakhi Interiors on {{consultationDate}} at {{consultationTime}}. Reply here if you'd like to reschedule. | clientName, consultationDate, consultationTime |
-| Quote sent | WhatsApp | Hi {{clientName}}, your quote from Lakhi Interiors is ready — ₹{{quoteAmount}} for {{projectScope}}. We've shared the details and are happy to walk you through it. Reply with any questions. | clientName, quoteAmount, projectScope |
+| Quote sent | WhatsApp | Hi {{clientName}}, your quote from Lakhi Interiors is ready — ₹{{quoteAmount}} for {{projectScope}}. Download it here: {{quoteLink}} — happy to walk you through it. Reply with any questions. | clientName, quoteAmount, projectScope, quoteLink |
 | Payment reminder | WhatsApp | Hi {{clientName}}, a gentle reminder that your payment of ₹{{amountDue}} for {{milestoneName}} is due on {{dueDate}}. Thank you for choosing Lakhi Interiors. | clientName, amountDue, milestoneName, dueDate |
 
 **WhatsApp provider options (to decide):** Meta WhatsApp Cloud API (direct,
