@@ -1,13 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildPaymentStages,
   buildQuoteHtml,
+  DEFAULT_PAYMENT_SPLIT,
   draftLinesToDocSections,
   esc,
   formatInr,
   inrInWords,
   type QuoteDocument,
 } from './quote-document';
+
+describe('buildPaymentStages', () => {
+  it('splits a total into the default 10/50/35/5 stages that sum exactly', () => {
+    const stages = buildPaymentStages(174100);
+    expect(stages.map((s) => s.percent)).toEqual([10, 50, 35, 5]);
+    expect(stages.map((s) => s.amount)).toEqual([17410, 87050, 60935, 8705]);
+    expect(stages.reduce((t, s) => t + s.amount, 0)).toBe(174100);
+  });
+  it('absorbs rounding remainder in the last stage so stages always sum to the total', () => {
+    const total = 100001; // 10% = 10000.1 -> rounds; remainder lands on the last stage
+    const stages = buildPaymentStages(total);
+    expect(stages.reduce((t, s) => t + s.amount, 0)).toBe(total);
+  });
+  it('accepts a custom split', () => {
+    const stages = buildPaymentStages(100000, [
+      { label: 'On signing', percent: 50 },
+      { label: 'On handover', percent: 50 },
+    ]);
+    expect(stages).toHaveLength(2);
+    expect(stages.reduce((t, s) => t + s.amount, 0)).toBe(100000);
+    expect(DEFAULT_PAYMENT_SPLIT.reduce((t, s) => t + s.percent, 0)).toBe(100);
+  });
+});
 
 describe('formatInr (Indian grouping)', () => {
   it('groups in the Indian system', () => {

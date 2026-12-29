@@ -90,6 +90,20 @@ export const RATE_CARD_QUOTE_LINE_ITEMS_FIELD_UID = 'e833e75b-8d25-4b94-94ae-e11
 export const QUOTE_DRAFT_ON_VISIT_LOGIC_FUNCTION_UID = '960a5ea7-7b41-4bcb-94f3-c2624aef9a38';
 /** On a Quote reaching Accepted: promote its Opportunity to Won (fires auto-plan). */
 export const QUOTE_ACCEPTED_LOGIC_FUNCTION_UID = 'c7a4e1b9-2d6f-4a83-9b1e-5f0c3d8a46e2';
+/** HTTP route that renders a quote as the branded, shareable document (Slice 4 generator). */
+export const QUOTE_DOCUMENT_ROUTE_LOGIC_FUNCTION_UID = 'b487efa2-e666-4159-b0f7-5bb4724baeee';
+/** Path of the quote-document export route (app route prefix below is prepended for the public URL). */
+export const QUOTE_DOCUMENT_ROUTE = '/quote-document';
+/** Twenty serves app HTTP routes under this prefix: public URL = <public base> + '/s' + route path. */
+export const APP_ROUTE_PREFIX = '/s';
+
+/** Fills the Quote "Document" link field with the branded-export URL on quote creation. */
+export const QUOTE_DOCUMENT_LINK_LOGIC_FUNCTION_UID = 'f27147b0-76b7-4334-b230-2ffc983cc26c';
+/** LINKS field on Quote: clickable branded document (Open / Download). */
+export const QUOTE_DOCUMENT_FIELD_UID = '420dbc80-728d-4f2d-8e4c-72f8ce77a3fd';
+/** App variable: public origin (what a staff browser can reach) used to build the document link. */
+export const PUBLIC_BASE_URL_VARIABLE_UID = '89b7ce09-1b36-4727-9cc5-957e42ec258c';
+export const PUBLIC_BASE_URL_ENV = 'LAKHI_PUBLIC_BASE_URL';
 
 /* ----------------------------------------------------------------------------
  * Quote Line Item — dimensional & pricing fields (M2 slice 2). These let a

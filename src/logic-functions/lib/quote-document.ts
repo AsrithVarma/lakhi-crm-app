@@ -151,6 +151,36 @@ export const DEFAULT_WARRANTY =
   '12-month service warranty from the date of handover, valid once full payment is cleared; covers the designer’s ' +
   'works and supplied materials only, and excludes civil, plumbing, and breakage of glass / granite / ceramic.';
 
+/**
+ * Default staged-payment split for the quotation (working default — confirm with
+ * the owner). This is document-template data, like DEFAULT_TERMS / DEFAULT_WARRANTY
+ * above (not a pricing number): it mirrors the split the auto-draft references
+ * (10 / 50 / 35 / 5). Edit here, or pass a different split to buildPaymentStages.
+ */
+export const DEFAULT_PAYMENT_SPLIT: { label: string; percent: number }[] = [
+  { label: 'Advance / booking confirmation', percent: 10 },
+  { label: 'On material procurement', percent: 50 },
+  { label: 'During execution', percent: 35 },
+  { label: 'On handover', percent: 5 },
+];
+
+/**
+ * Turn a grand total + percentage split into payment stages. The last stage
+ * absorbs the rounding remainder so the stage amounts sum exactly to the total.
+ */
+export const buildPaymentStages = (
+  grandTotal: number,
+  split: { label: string; percent: number }[] = DEFAULT_PAYMENT_SPLIT,
+): PaymentStage[] => {
+  const total = Math.round(grandTotal);
+  let allocated = 0;
+  return split.map((s, i) => {
+    const amount = i === split.length - 1 ? total - allocated : Math.round((total * s.percent) / 100);
+    allocated += amount;
+    return { label: s.label, percent: s.percent, amount };
+  });
+};
+
 /* -------------------------------------------------------------------------- */
 /* Document builder                                                           */
 /* -------------------------------------------------------------------------- */
