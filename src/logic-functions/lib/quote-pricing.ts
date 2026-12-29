@@ -133,14 +133,14 @@ export type PricingRules = {
   tierMultipliers: TierMultipliers;
 };
 
-export const NEUTRAL_PRICING_RULES: PricingRules = {
+export const NEUTRAL_PRICING_RULES: PricingRules = Object.freeze({
   loadingPercent: 0,
   hardwareAllowancePercent: 0,
   flatChargeAmount: 0,
   roundGrandTotalTo: 0,
   minimumOrderValue: 0,
-  tierMultipliers: { STANDARD: 1, PREMIUM: 1, LUXURY: 1 },
-};
+  tierMultipliers: Object.freeze({ STANDARD: 1, PREMIUM: 1, LUXURY: 1 }),
+});
 
 /**
  * Per-line multiplier for baked-in adjustments: loading applies to every line,

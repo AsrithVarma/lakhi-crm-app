@@ -406,6 +406,24 @@ export async function getQuoteLineItemsForDocument(
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Deterministically choose one active settings record when several exist: the
+ * most recently created (createdAt desc), id as a stable tiebreak. Nothing
+ * enforces a single active row, so without this the "active settings" would
+ * depend on the API's unspecified ordering and pricing could flip run to run.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function pickLatestActive(edges: any): any {
+  const nodes: any[] = (Array.isArray(edges) ? edges : []).map((e: any) => e?.node).filter(Boolean);
+  if (nodes.length === 0) return null;
+  return nodes.reduce((best: any, n: any) => {
+    const bc = best.createdAt ?? '';
+    const nc = n.createdAt ?? '';
+    if (nc !== bc) return nc > bc ? n : best;
+    return (n.id ?? '') > (best.id ?? '') ? n : best;
+  });
+}
+
+/**
  * Read the active Quote Pricing Settings as a PricingRules. Returns the NEUTRAL
  * rules (no change to any total) when no active record exists, so the engine
  * always has a well-formed rule set and never throws on a missing settings row.
@@ -413,10 +431,11 @@ export async function getQuoteLineItemsForDocument(
 export async function getActivePricingRules(client: GenqlClient): Promise<PricingRules> {
   const res = await client.query({
     quotePricingSettingsItems: {
-      __args: { filter: { isActive: { eq: true } }, first: 1 },
+      __args: { filter: { isActive: { eq: true } }, first: 100 },
       edges: {
         node: {
           id: true,
+          createdAt: true,
           loadingPercent: true,
           hardwareAllowancePercent: true,
           flatChargeAmount: { amountMicros: true, currencyCode: true },
@@ -429,7 +448,7 @@ export async function getActivePricingRules(client: GenqlClient): Promise<Pricin
       },
     },
   });
-  const n = res?.quotePricingSettingsItems?.edges?.[0]?.node;
+  const n = pickLatestActive(res?.quotePricingSettingsItems?.edges);
   if (!n) return NEUTRAL_PRICING_RULES;
   return {
     loadingPercent: n.loadingPercent ?? 0,
@@ -473,11 +492,18 @@ export async function getActiveFlatCharge(
 ): Promise<{ amount: number; label: string } | null> {
   const res = await client.query({
     quotePricingSettingsItems: {
-      __args: { filter: { isActive: { eq: true } }, first: 1 },
-      edges: { node: { flatChargeAmount: { amountMicros: true, currencyCode: true }, flatChargeLabel: true } },
+      __args: { filter: { isActive: { eq: true } }, first: 100 },
+      edges: {
+        node: {
+          id: true,
+          createdAt: true,
+          flatChargeAmount: { amountMicros: true, currencyCode: true },
+          flatChargeLabel: true,
+        },
+      },
     },
   });
-  const n = res?.quotePricingSettingsItems?.edges?.[0]?.node;
+  const n = pickLatestActive(res?.quotePricingSettingsItems?.edges);
   if (!n) return null;
   return { amount: moneyToInr(n.flatChargeAmount) ?? 0, label: n.flatChargeLabel ?? '' };
 }

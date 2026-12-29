@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MeasurementItemType, RateCategory, RateTier } from 'src/constants/m2-identifiers';
 
-import { NEUTRAL_PRICING_RULES, type PricingRules } from './quote-pricing';
+import { NEUTRAL_PRICING_RULES, round2, type PricingRules } from './quote-pricing';
 import {
   buildQuoteDraft,
   buildRateSet,
@@ -251,6 +251,23 @@ describe('buildQuoteDraft', () => {
       expect(unpriced?.amount).toBeNull();
       const priced = d.lineDrafts.find((l) => l.amount != null);
       expect(priced?.amount).toBe(47740); // 28 × 1550 × 1.1
+    });
+
+    it('rounds each line amount to paise (≤2 decimals) under neutral rules for a fractional area', () => {
+      const fcCard = buildRateSet(
+        [rate('rc-fc', RateCategory.FALSE_CEILING, 65, RateTier.STANDARD)],
+        RateTier.STANDARD,
+      );
+      const raw = 200.125 * 65; // 13008.125 — more than two decimal places
+      const d = buildQuoteDraft({
+        measurements: [{ room: 'Living', itemType: MeasurementItemType.FALSE_CEILING, areaSqft: 200.125 }],
+        rateCard: fcCard,
+        rules: NEUTRAL_PRICING_RULES,
+      });
+      const amt = d.lineDrafts[0].amount;
+      expect(amt).toBe(round2(raw)); // persisted in paise, not the raw product
+      expect(amt).not.toBe(raw); // demonstrates the baked-amount rounding (pre-branch stored raw)
+      expect(d.servicesTotal).toBe(round2(raw));
     });
   });
 });

@@ -279,3 +279,10 @@ describe('pricing-rule helpers (Phase 2 slice 1)', () => {
     });
   });
 });
+
+describe('NEUTRAL_PRICING_RULES is immutable', () => {
+  it('is frozen, including its nested tier multipliers', () => {
+    expect(Object.isFrozen(NEUTRAL_PRICING_RULES)).toBe(true);
+    expect(Object.isFrozen(NEUTRAL_PRICING_RULES.tierMultipliers)).toBe(true);
+  });
+});
