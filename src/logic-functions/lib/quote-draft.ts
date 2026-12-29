@@ -91,11 +91,19 @@ export type ResolvedRateCard = {
 };
 
 /**
- * Build a rate lookup from active Rate Card items for a finish tier. For each
- * category the entry whose tier matches wins; otherwise the first active entry
- * for that category is used (so a partial rate card still prices as much as it can).
+ * Build a rate lookup from active Rate Card items for a finish tier. Per category:
+ *   - an entry whose tier matches exactly wins, used AS-IS (no multiplier);
+ *   - else a tier-less "base" entry is scaled by the tier multiplier (data) for
+ *     the requested tier;
+ *   - else the first active entry is used as-is (so a partial rate card still
+ *     prices as much as it can, never silently scaled).
+ * `tierMultipliers` is optional; omitting it reproduces the pre-slice-1 behavior.
  */
-export const buildRateSet = (entries: RateCardLike[], tier?: string | null): ResolvedRateCard => {
+export const buildRateSet = (
+  entries: RateCardLike[],
+  tier?: string | null,
+  tierMultipliers?: Record<string, number>,
+): ResolvedRateCard => {
   const rates: RateSet = {};
   const idByCategory: Record<string, string> = {};
   const gstByCategory: Record<string, number> = {};
@@ -110,9 +118,24 @@ export const buildRateSet = (entries: RateCardLike[], tier?: string | null): Res
   }
 
   for (const [category, list] of byCategory) {
-    const chosen = (tier && list.find((e) => e.tier === tier)) || list[0];
-    if (!chosen || chosen.sellRate == null) continue;
-    rates[category] = chosen.sellRate;
+    const exact = tier ? list.find((e) => e.tier === tier) : undefined;
+    const base = list.find((e) => !e.tier);
+
+    let chosen: RateCardLike;
+    let rate: number;
+    if (exact && exact.sellRate != null) {
+      chosen = exact;
+      rate = exact.sellRate;
+    } else if (base && base.sellRate != null) {
+      chosen = base;
+      rate = base.sellRate * (tierMultipliers?.[tier ?? ''] ?? 1);
+    } else {
+      chosen = list[0];
+      if (!chosen || chosen.sellRate == null) continue;
+      rate = chosen.sellRate;
+    }
+
+    rates[category] = rate;
     idByCategory[category] = chosen.id;
     gstByCategory[category] = chosen.gstPercent ?? 18;
     if (chosen.sacHsnCode) sacByCategory[category] = chosen.sacHsnCode;

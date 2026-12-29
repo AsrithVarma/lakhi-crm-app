@@ -56,6 +56,33 @@ describe('buildRateSet', () => {
   });
 });
 
+describe('buildRateSet tier multiplier (Phase 2 slice 1)', () => {
+  const MULT = { STANDARD: 3, PREMIUM: 2, LUXURY: 1.5 };
+
+  it('uses an exact-tier rate as-is, ignoring the multiplier', () => {
+    const rc = buildRateSet([rate('p', RateCategory.WARDROBE, 1000, RateTier.PREMIUM)], RateTier.PREMIUM, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
+  });
+
+  it('scales a tier-less base rate by the tier multiplier', () => {
+    const base: RateCardLike = { id: 'b', category: RateCategory.WARDROBE, sellRate: 1000, gstPercent: 18 };
+    const rc = buildRateSet([base], RateTier.LUXURY, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1500);
+    expect(rc.idByCategory[RateCategory.WARDROBE]).toBe('b');
+  });
+
+  it('leaves a non-matching tiered rate unscaled when there is no base', () => {
+    const rc = buildRateSet([rate('l', RateCategory.WARDROBE, 1000, RateTier.LUXURY)], RateTier.STANDARD, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
+  });
+
+  it('leaves a tier-less base rate unchanged when multipliers are omitted (back-compat)', () => {
+    const base: RateCardLike = { id: 'b', category: RateCategory.WARDROBE, sellRate: 1000, gstPercent: 18 };
+    const rc = buildRateSet([base], RateTier.LUXURY);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
+  });
+});
+
 describe('measurementToLine', () => {
   it('width + height -> DIMENSIONED in feet', () => {
     const l = measurementToLine({ itemType: MeasurementItemType.WARDROBE, widthFt: 8, heightFt: 9 });
