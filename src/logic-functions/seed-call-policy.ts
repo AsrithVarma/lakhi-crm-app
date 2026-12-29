@@ -19,11 +19,16 @@ import {
   createProjectHealthPolicy,
 } from 'src/logic-functions/lib/project-health-client';
 import {
+  countQuotePricingSettings,
   countRateCardItems,
+  countScopeTemplates,
+  createQuotePricingSettings,
   createRateCardItem,
+  createScopeTemplate,
   inrToMoney,
 } from 'src/logic-functions/lib/quote-client';
 import { buildReferenceRateCardItems } from 'src/logic-functions/lib/rate-card-defaults';
+import { buildDefaultScopeTemplates } from 'src/logic-functions/lib/scope-template-defaults';
 
 export default definePostInstallLogicFunction({
   universalIdentifier: SEED_CALL_POLICY_LOGIC_FUNCTION_UID,
@@ -87,11 +92,50 @@ export default definePostInstallLogicFunction({
       }
     }
 
+    // Phase 2 slice 1 — Quote Pricing Settings. Seed ONE NEUTRAL record (percentages
+    // 0, multipliers 1, no flat/floor/rounding) so the engine has active rules but no
+    // existing quote total changes until Owner/Admin enter real figures.
+    let pricingSettingsId: string | null = null;
+    const existingPricingSettings = await countQuotePricingSettings(client);
+    if (existingPricingSettings === 0) {
+      pricingSettingsId = await createQuotePricingSettings(client, {
+        name: 'Default pricing settings',
+        loadingPercent: 0,
+        hardwareAllowancePercent: 0,
+        flatChargeAmount: inrToMoney(0),
+        flatChargeLabel: 'Site & installation',
+        minimumOrderValue: inrToMoney(0),
+        roundGrandTotalTo: 0,
+        tierMultiplierStandard: 1,
+        tierMultiplierPremium: 1,
+        tierMultiplierLuxury: 1,
+        isActive: true,
+      });
+    }
+
+    // Phase 2 slice 1 — Scope Templates (one working-default per project type).
+    let scopeTemplatesSeeded = 0;
+    const existingScopeTemplates = await countScopeTemplates(client);
+    if (existingScopeTemplates === 0) {
+      for (const t of buildDefaultScopeTemplates()) {
+        const id = await createScopeTemplate(client, {
+          name: t.name,
+          projectType: t.projectType,
+          inclusions: t.inclusions,
+          exclusions: t.exclusions,
+          isActive: true,
+        });
+        if (id) scopeTemplatesSeeded += 1;
+      }
+    }
+
     return {
       callPolicy: existingPolicies === 0 ? { seeded: true, callPolicyId } : { seeded: false },
       projectPlans: plans,
       healthPolicy: existingHealthPolicies === 0 ? { seeded: true, healthPolicyId } : { seeded: false },
       rateCard: existingRateCard === 0 ? { seeded: true, count: rateCardSeeded } : { seeded: false },
+      pricingSettings: existingPricingSettings === 0 ? { seeded: true, pricingSettingsId } : { seeded: false },
+      scopeTemplates: existingScopeTemplates === 0 ? { seeded: true, count: scopeTemplatesSeeded } : { seeded: false },
     };
   },
 });
