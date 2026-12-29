@@ -114,6 +114,54 @@ export const DEFAULT_PAYMENT_SPLIT: PaymentSplit = [
 export const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 export const roundRupee = (n: number): number => Math.round(n);
 
+// ── Pricing rules (Phase 2 slice 1) — DATA from Quote Pricing Settings ───────
+
+/** Finish-tier multipliers keyed by the FinishTier/RateTier enum values. */
+export type TierMultipliers = Record<'STANDARD' | 'PREMIUM' | 'LUXURY', number>;
+
+/**
+ * The quote pricing rules, read from the active Quote Pricing Settings record.
+ * Loading/hardware/tier are baked into line figures; flat/round/floor adjust the
+ * grand total. Neutral values (0 / multipliers 1) leave every total unchanged.
+ */
+export type PricingRules = {
+  loadingPercent: number;
+  hardwareAllowancePercent: number;
+  flatChargeAmount: number;
+  roundGrandTotalTo: number;
+  minimumOrderValue: number;
+  tierMultipliers: TierMultipliers;
+};
+
+export const NEUTRAL_PRICING_RULES: PricingRules = {
+  loadingPercent: 0,
+  hardwareAllowancePercent: 0,
+  flatChargeAmount: 0,
+  roundGrandTotalTo: 0,
+  minimumOrderValue: 0,
+  tierMultipliers: { STANDARD: 1, PREMIUM: 1, LUXURY: 1 },
+};
+
+/**
+ * Per-line multiplier for baked-in adjustments: loading applies to every line,
+ * the hardware allowance only to woodwork lines. Tier is already in the rate.
+ */
+export const lineAdjustmentFactor = (rules: PricingRules, kind: SectionKind): number =>
+  (1 + rules.loadingPercent / 100) *
+  (kind === 'WOODWORK' ? 1 + rules.hardwareAllowancePercent / 100 : 1);
+
+/** Round to the nearest step (step ≤ 0 → unchanged). */
+export const roundToStep = (n: number, step: number): number =>
+  step > 0 ? Math.round(n / step) * step : n;
+
+/**
+ * Grand total from an (already loading/hardware-baked) line sum: add the flat
+ * charge, round to the step, then apply the minimum-order floor LAST so rounding
+ * can never push the quote below the stated minimum.
+ */
+export const applyGrandTotalRules = (lineSum: number, rules: PricingRules): number =>
+  Math.max(roundToStep(lineSum + rules.flatChargeAmount, rules.roundGrandTotalTo), rules.minimumOrderValue);
+
 /** Area in sqft for a width × height, honouring the length unit (inches ÷ 144). */
 export const toSqft = (
   width: number | null | undefined,
