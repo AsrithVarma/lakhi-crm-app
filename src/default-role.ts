@@ -2,6 +2,12 @@ import { defineApplicationRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'tw
 
 import { CALL_LOG_OBJECT_UID, CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
+  MEASUREMENT_OBJECT_UID,
+  RATE_CARD_ITEM_OBJECT_UID,
+  SITE_VISIT_OBJECT_UID,
+} from 'src/constants/m2-identifiers';
+import { QUOTE_LINE_ITEM_OBJECT_UID, QUOTE_OBJECT_UID } from 'src/constants/m2-quote-identifiers';
+import {
   PROJECT_HEALTH_POLICY_OBJECT_UID,
   PROJECT_PLAN_PHASE_OBJECT_UID,
   PROJECT_PLAN_TEMPLATE_OBJECT_UID,
@@ -91,6 +97,31 @@ export default defineApplicationRole({
     // (update covers create).
     {
       objectUniversalIdentifier: MESSAGE_LOG_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M2 quote auto-draft: read the completed visit + its measurements and the
+    // active rate card; create the draft Quote and its line items (update covers
+    // create). Source objects are read-only to the function.
+    {
+      objectUniversalIdentifier: SITE_VISIT_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: MEASUREMENT_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: QUOTE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },
