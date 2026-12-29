@@ -2,6 +2,20 @@ import { defineApplication } from 'twenty-sdk/define';
 
 import { INTERNAL_API_URL_ENV, INTERNAL_API_URL_VARIABLE_UID } from 'src/constants/m1-automation-identifiers';
 import {
+  WHATSAPP_API_KEY_ENV,
+  WHATSAPP_API_KEY_VARIABLE_UID,
+  WHATSAPP_FROM_NUMBER_ENV,
+  WHATSAPP_FROM_NUMBER_VARIABLE_UID,
+  WHATSAPP_PHONE_ID_ENV,
+  WHATSAPP_PHONE_ID_VARIABLE_UID,
+  WHATSAPP_PROVIDER_ENV,
+  WHATSAPP_PROVIDER_VARIABLE_UID,
+  WHATSAPP_WEBHOOK_SECRET_ENV,
+  WHATSAPP_WEBHOOK_SECRET_VARIABLE_UID,
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN_ENV,
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN_VARIABLE_UID,
+} from 'src/constants/m6-automation-identifiers';
+import {
   APP_DESCRIPTION,
   APP_DISPLAY_NAME,
   APPLICATION_UNIVERSAL_IDENTIFIER,
@@ -26,6 +40,57 @@ export default defineApplication({
       isSecret: false,
       scope: 'WORKSPACE',
       value: 'http://server:3000',
+    },
+
+    // --- M6 WhatsApp (provider-agnostic) ---------------------------------------
+    // The messaging layer talks to a provider adapter chosen by this variable.
+    // Default 'log' sends NOTHING (records intent only), so the pipeline is safe
+    // until a real provider (Meta Cloud API / an Indian BSP) is chosen and its
+    // credentials below are filled. Credentials are isSecret and never hard-coded.
+    [WHATSAPP_PROVIDER_ENV]: {
+      universalIdentifier: WHATSAPP_PROVIDER_VARIABLE_UID,
+      label: 'WhatsApp provider',
+      description: "Messaging provider adapter: 'log' (default, sends nothing), or a configured adapter such as 'meta' / 'interakt'.",
+      isSecret: false,
+      scope: 'WORKSPACE',
+      value: 'log',
+    },
+    [WHATSAPP_API_KEY_ENV]: {
+      universalIdentifier: WHATSAPP_API_KEY_VARIABLE_UID,
+      label: 'WhatsApp API key / token',
+      description: 'Provider API key or access token. Leave blank while using the log-only provider.',
+      isSecret: true,
+      scope: 'WORKSPACE',
+    },
+    [WHATSAPP_PHONE_ID_ENV]: {
+      universalIdentifier: WHATSAPP_PHONE_ID_VARIABLE_UID,
+      label: 'WhatsApp phone/sender id',
+      description: 'Meta phone-number-id, or the BSP sender handle.',
+      isSecret: false,
+      scope: 'WORKSPACE',
+      value: '',
+    },
+    [WHATSAPP_FROM_NUMBER_ENV]: {
+      universalIdentifier: WHATSAPP_FROM_NUMBER_VARIABLE_UID,
+      label: 'WhatsApp from number',
+      description: 'The business WhatsApp number messages are sent from, e.g. +9198XXXXXXXX.',
+      isSecret: false,
+      scope: 'WORKSPACE',
+      value: '',
+    },
+    [WHATSAPP_WEBHOOK_VERIFY_TOKEN_ENV]: {
+      universalIdentifier: WHATSAPP_WEBHOOK_VERIFY_TOKEN_VARIABLE_UID,
+      label: 'WhatsApp webhook verify token',
+      description: 'Token echoed on the provider webhook verification handshake.',
+      isSecret: true,
+      scope: 'WORKSPACE',
+    },
+    [WHATSAPP_WEBHOOK_SECRET_ENV]: {
+      universalIdentifier: WHATSAPP_WEBHOOK_SECRET_VARIABLE_UID,
+      label: 'WhatsApp webhook secret',
+      description: 'App secret used to HMAC-verify inbound webhook POSTs. Inbound is rejected until this is set.',
+      isSecret: true,
+      scope: 'WORKSPACE',
     },
   },
 });

@@ -6,6 +6,7 @@ import {
   PROJECT_PLAN_PHASE_OBJECT_UID,
   PROJECT_PLAN_TEMPLATE_OBJECT_UID,
 } from 'src/constants/m4-identifiers';
+import { MESSAGE_LOG_OBJECT_UID, MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
 import {
   APP_DISPLAY_NAME,
   DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
@@ -78,6 +79,18 @@ export default defineApplicationRole({
     // roll-up; seed it on install (update covers create).
     {
       objectUniversalIdentifier: PROJECT_HEALTH_POLICY_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M6 Message Template: read the active templates to render outbound messages.
+    {
+      objectUniversalIdentifier: MESSAGE_TEMPLATE_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    // M6 Message Log: dedupe (read) + record outbound sends / inbound replies
+    // (update covers create).
+    {
+      objectUniversalIdentifier: MESSAGE_LOG_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },
