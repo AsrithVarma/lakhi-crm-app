@@ -111,9 +111,12 @@ export default defineApplicationRole({
       objectUniversalIdentifier: MEASUREMENT_OBJECT_UID,
       canReadObjectRecords: true,
     },
+    // Rate Card: read for pricing the auto-draft; seed the working defaults on
+    // install (update covers create). Owner/Admin edit the rates in-app as data.
     {
       objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID,
       canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
     },
     {
       objectUniversalIdentifier: QUOTE_OBJECT_UID,

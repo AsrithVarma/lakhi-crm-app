@@ -143,6 +143,20 @@ export async function getActiveRateCardItems(client: GenqlClient): Promise<RateC
 /* Quote + Quote Line Item                                                    */
 /* -------------------------------------------------------------------------- */
 
+/** Any Rate Card Item exists? (seed-only-if-empty guard; active or not). */
+export async function countRateCardItems(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    rateCardItems: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.rateCardItems?.edges?.length ?? 0;
+}
+
+/** Create one Rate Card Item (used by the post-install seed). */
+export async function createRateCardItem(client: GenqlClient, data: Record<string, unknown>): Promise<string | null> {
+  const res = await client.mutation({ createRateCardItem: { __args: { data }, id: true } });
+  return res?.createRateCardItem?.id ?? null;
+}
+
 /** Count quotes already attached to an opportunity (idempotency guard). */
 export async function countQuotesForOpportunity(client: GenqlClient, opportunityId: string): Promise<number> {
   const res = await client.query({
