@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  buildQuoteHtml,
+  draftLinesToDocSections,
+  esc,
+  formatInr,
+  inrInWords,
+  type QuoteDocument,
+} from './quote-document';
+
+describe('formatInr (Indian grouping)', () => {
+  it('groups in the Indian system', () => {
+    expect(formatInr(500)).toBe('₹500');
+    expect(formatInr(1000)).toBe('₹1,000');
+    expect(formatInr(174100)).toBe('₹1,74,100');
+    expect(formatInr(100000)).toBe('₹1,00,000');
+    expect(formatInr(10000000)).toBe('₹1,00,00,000');
+  });
+  it('rounds and handles negatives', () => {
+    expect(formatInr(49.6)).toBe('₹50');
+    expect(formatInr(-1500)).toBe('-₹1,500');
+  });
+});
+
+describe('inrInWords', () => {
+  it('reads amounts in the Indian system', () => {
+    expect(inrInWords(0)).toBe('Zero');
+    expect(inrInWords(100)).toBe('One Hundred');
+    expect(inrInWords(25000)).toBe('Twenty Five Thousand');
+    expect(inrInWords(174100)).toBe('One Lakh Seventy Four Thousand One Hundred');
+    expect(inrInWords(10000000)).toBe('One Crore');
+  });
+});
+
+describe('esc', () => {
+  it('escapes HTML metacharacters', () => {
+    expect(esc('<b>"x" & \'y\'</b>')).toBe('&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;');
+  });
+});
+
+const doc: QuoteDocument = {
+  header: {
+    quoteNumber: 'LAI/Q/26-27/draft',
+    version: 1,
+    clientName: '<Client A>',
+    project: 'Prestige Lakeside',
+    finishTier: 'STANDARD',
+    status: 'Draft',
+  },
+  sections: [
+    {
+      code: 'A', room: 'Master bedroom', kind: 'WOODWORK', subtotal: 111600,
+      lines: [{ description: 'Wardrobe <script>', width: 8, height: 9, lengthUnit: 'FT', areaSqft: 72, rate: 1550, amount: 111600 }],
+    },
+    {
+      code: 'B', room: 'Kitchen', kind: 'WOODWORK', subtotal: 49500,
+      lines: [
+        { description: 'Modular kitchen', width: 10, height: 3, lengthUnit: 'FT', areaSqft: 30, rate: 1650, amount: 49500 },
+        { description: 'Bed back wall design', asPerDesign: true },
+      ],
+    },
+    {
+      code: 'K', room: 'Services & finishing', kind: 'SERVICES', subtotal: 13000,
+      lines: [{ description: 'False ceiling', areaSqft: 200, rate: 65, amount: 13000 }],
+    },
+  ],
+  woodworkTotal: 161100,
+  servicesTotal: 13000,
+  grandTotal: 174100,
+  paymentStages: [
+    { label: 'On order (3D & 2D designs)', percent: 10, amount: 17410 },
+    { label: 'False ceiling & carcass / material', percent: 50, amount: 87050 },
+    { label: 'Doors, finishing & miscellaneous', percent: 35, amount: 60935 },
+    { label: 'Cleaning & painting', percent: 5, amount: 8705 },
+  ],
+  deliveryDays: 60,
+};
+
+describe('buildQuoteHtml', () => {
+  const html = buildQuoteHtml(doc);
+
+  it('is a complete HTML document with A4 print CSS and the brand logo', () => {
+    expect(html.startsWith('<!doctype html')).toBe(true);
+    expect(html).toContain('@page { size: A4;');
+    expect(html).toContain('<img src="data:'); // embedded Lakhi logo
+  });
+
+  it('renders the header, every section and the totals', () => {
+    expect(html).toContain('LAI/Q/26-27/draft');
+    expect(html).toContain('Prestige Lakeside');
+    expect(html).toContain('A · Master bedroom');
+    expect(html).toContain('B · Kitchen');
+    expect(html).toContain('K · Services &amp; finishing');
+    expect(html).toContain('₹1,74,100'); // grand total
+    expect(html).toContain('Rupees One Lakh Seventy Four Thousand One Hundred only');
+  });
+
+  it('shows the payment schedule and delivery', () => {
+    expect(html).toContain('10%');
+    expect(html).toContain('On order (3D &amp; 2D designs)');
+    expect(html).toContain('₹17,410');
+    expect(html).toContain('60 working days');
+  });
+
+  it('includes default material specs, terms and the warranty', () => {
+    expect(html).toContain('Saint-Gobain');
+    expect(html).toContain('1% of project value');
+    expect(html).toContain('12-month service warranty');
+  });
+
+  it('escapes caller strings (no HTML injection)', () => {
+    expect(html).toContain('Wardrobe &lt;script&gt;');
+    expect(html).not.toContain('Wardrobe <script>');
+    expect(html).toContain('&lt;Client A&gt;');
+  });
+
+  it('shows "As per design" for unpriced carried lines', () => {
+    expect(html).toContain('As per design');
+  });
+});
+
+describe('draftLinesToDocSections', () => {
+  it('groups flat priced lines into sections by code, preserving order and subtotals', () => {
+    const secs = draftLinesToDocSections([
+      { sectionCode: 'A', sectionKind: 'WOODWORK', room: 'MBR', name: 'Wardrobe', amount: 111600 },
+      { sectionCode: 'B', sectionKind: 'WOODWORK', room: 'Kitchen', name: 'Kitchen', amount: 49500 },
+      { sectionCode: 'K', sectionKind: 'SERVICES', room: 'Services', name: 'False ceiling', amount: 13000 },
+      { sectionCode: 'A', sectionKind: 'WOODWORK', room: 'MBR', name: 'Loft', amount: 10000 },
+    ]);
+    expect(secs.map((s) => s.code)).toEqual(['A', 'B', 'K']);
+    expect(secs[0].lines).toHaveLength(2);
+    expect(secs[0].subtotal).toBe(121600);
+    expect(secs[2].kind).toBe('SERVICES');
+  });
+});
