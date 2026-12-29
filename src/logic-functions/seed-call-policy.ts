@@ -1,7 +1,8 @@
 /**
  * Post-install hook: seed the default Lakhi Settings DATA so the automations have
- * rules to read — the Call Policy (M1) and the Project Plan Templates (M4). The
- * SDK allows only one post-install function per app, so both seeders live here.
+ * rules to read — the Call Policy (M1), Project Plan Templates + Health Policy
+ * (M4) and the Rate Card working defaults (M2). The SDK allows only one
+ * post-install function per app, so all seeders live here.
  * Idempotent — each only seeds when its records are missing, so it is safe on
  * re-install and version upgrades. Values are the questionnaire working defaults;
  * Owner/Admin edit them in-app thereafter.
@@ -17,6 +18,12 @@ import {
   countProjectHealthPolicies,
   createProjectHealthPolicy,
 } from 'src/logic-functions/lib/project-health-client';
+import {
+  countRateCardItems,
+  createRateCardItem,
+  inrToMoney,
+} from 'src/logic-functions/lib/quote-client';
+import { buildReferenceRateCardItems } from 'src/logic-functions/lib/rate-card-defaults';
 
 export default definePostInstallLogicFunction({
   universalIdentifier: SEED_CALL_POLICY_LOGIC_FUNCTION_UID,
@@ -61,10 +68,30 @@ export default definePostInstallLogicFunction({
       });
     }
 
+    // M2 Rate Card working defaults (from the reference quotations) — seed only
+    // when the Rate Card is empty, so edited/confirmed rates are never clobbered.
+    let rateCardSeeded = 0;
+    const existingRateCard = await countRateCardItems(client);
+    if (existingRateCard === 0) {
+      for (const item of buildReferenceRateCardItems()) {
+        const id = await createRateCardItem(client, {
+          name: item.name,
+          category: item.category,
+          tier: item.tier,
+          unit: item.unit,
+          sellRate: inrToMoney(item.sellRateInr),
+          isActive: item.isActive,
+          notes: item.notes,
+        });
+        if (id) rateCardSeeded += 1;
+      }
+    }
+
     return {
       callPolicy: existingPolicies === 0 ? { seeded: true, callPolicyId } : { seeded: false },
       projectPlans: plans,
       healthPolicy: existingHealthPolicies === 0 ? { seeded: true, healthPolicyId } : { seeded: false },
+      rateCard: existingRateCard === 0 ? { seeded: true, count: rateCardSeeded } : { seeded: false },
     };
   },
 });
