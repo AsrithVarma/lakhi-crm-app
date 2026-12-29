@@ -10,6 +10,7 @@
 
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
+import { NEUTRAL_PRICING_RULES, type PricingRules } from 'src/logic-functions/lib/quote-pricing';
 
 type GenqlClient = ReturnType<typeof appClient>;
 
@@ -392,4 +393,108 @@ export async function getQuoteLineItemsForDocument(
       amount: moneyToInr(n.amount),
       pricingMode: n.pricingMode ?? null,
     }));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Quote Pricing Settings (Phase 2 slice 1 — rules read at run time)          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Read the active Quote Pricing Settings as a PricingRules. Returns the NEUTRAL
+ * rules (no change to any total) when no active record exists, so the engine
+ * always has a well-formed rule set and never throws on a missing settings row.
+ */
+export async function getActivePricingRules(client: GenqlClient): Promise<PricingRules> {
+  const res = await client.query({
+    quotePricingSettingsItems: {
+      __args: { filter: { isActive: { eq: true } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          loadingPercent: true,
+          hardwareAllowancePercent: true,
+          flatChargeAmount: { amountMicros: true, currencyCode: true },
+          minimumOrderValue: { amountMicros: true, currencyCode: true },
+          roundGrandTotalTo: true,
+          tierMultiplierStandard: true,
+          tierMultiplierPremium: true,
+          tierMultiplierLuxury: true,
+        },
+      },
+    },
+  });
+  const n = res?.quotePricingSettingsItems?.edges?.[0]?.node;
+  if (!n) return NEUTRAL_PRICING_RULES;
+  return {
+    loadingPercent: n.loadingPercent ?? 0,
+    hardwareAllowancePercent: n.hardwareAllowancePercent ?? 0,
+    flatChargeAmount: moneyToInr(n.flatChargeAmount) ?? 0,
+    roundGrandTotalTo: n.roundGrandTotalTo ?? 0,
+    minimumOrderValue: moneyToInr(n.minimumOrderValue) ?? 0,
+    tierMultipliers: {
+      STANDARD: n.tierMultiplierStandard ?? 1,
+      PREMIUM: n.tierMultiplierPremium ?? 1,
+      LUXURY: n.tierMultiplierLuxury ?? 1,
+    },
+  };
+}
+
+/** Any Quote Pricing Settings record exists? (seed-only-if-empty guard). */
+export async function countQuotePricingSettings(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    quotePricingSettingsItems: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.quotePricingSettingsItems?.edges?.length ?? 0;
+}
+
+/** Create one Quote Pricing Settings record (used by the post-install seed). */
+export async function createQuotePricingSettings(
+  client: GenqlClient,
+  data: Record<string, unknown>,
+): Promise<string | null> {
+  const res = await client.mutation({ createQuotePricingSettings: { __args: { data }, id: true } });
+  return res?.createQuotePricingSettings?.id ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Scope Template (Phase 2 slice 1 — scope text on the quote document)        */
+/* -------------------------------------------------------------------------- */
+
+export type ScopeTemplateText = { inclusions: string | null; exclusions: string | null };
+
+/**
+ * First active Scope Template for a project type. Returns null when there is no
+ * project type or no matching active template (the document then shows no Scope block).
+ */
+export async function getScopeTemplateForProjectType(
+  client: GenqlClient,
+  projectType: string | null,
+): Promise<ScopeTemplateText | null> {
+  if (!projectType) return null;
+  const res = await client.query({
+    scopeTemplates: {
+      __args: { filter: { projectType: { eq: projectType }, isActive: { eq: true } }, first: 1 },
+      edges: { node: { id: true, inclusions: true, exclusions: true } },
+    },
+  });
+  const n = res?.scopeTemplates?.edges?.[0]?.node;
+  if (!n) return null;
+  return { inclusions: n.inclusions ?? null, exclusions: n.exclusions ?? null };
+}
+
+/** Any Scope Template record exists? (seed-only-if-empty guard). */
+export async function countScopeTemplates(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    scopeTemplates: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.scopeTemplates?.edges?.length ?? 0;
+}
+
+/** Create one Scope Template record (used by the post-install seed). */
+export async function createScopeTemplate(
+  client: GenqlClient,
+  data: Record<string, unknown>,
+): Promise<string | null> {
+  const res = await client.mutation({ createScopeTemplate: { __args: { data }, id: true } });
+  return res?.createScopeTemplate?.id ?? null;
 }
