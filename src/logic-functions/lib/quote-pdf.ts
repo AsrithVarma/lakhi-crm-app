@@ -6,11 +6,12 @@
  * link returns a true .pdf in one click, with no browser "Save as PDF" step.
  *
  * pdf-lib is pure JS (no headless browser, no native/WASM deps) so it bundles
- * and runs inside the logic-function sandbox. Two consequences, both handled
- * here, both acceptable for a client quote:
- *   - Standard PDF fonts (Helvetica) use WinAnsi encoding, which cannot encode
- *     the ₹ glyph or non-Latin scripts. All text is sanitised (`safe`) and money
- *     is rendered as "Rs 1,74,100" (a ₹-capable embedded font is a later polish).
+ * and runs inside the logic-function sandbox. Two notes:
+ *   - Fonts: a subset of DejaVu Sans (Regular + Bold) is embedded via fontkit so
+ *     the rupee sign (₹) and typographic punctuation render; pdf-lib's standard
+ *     fonts use WinAnsi, which has no ₹ glyph. `safe()` keeps Latin-1 + ₹ + a few
+ *     marks and replaces anything else (e.g. non-Latin scripts) with "?", so a
+ *     missing glyph can never crash or render as tofu.
  *   - Layout is hand-composed (pdf-lib has no HTML/CSS engine). It mirrors the
  *     HTML document's sections, not its pixels.
  *
@@ -19,10 +20,12 @@
  * and margin are never part of a QuoteDocument.
  */
 
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 
 import { LAKHI_GREEN, LAKHI_INK, LAKHI_INK_MUTED, LAKHI_PINK } from 'src/constants/brand';
 import { LAKHI_LOGO_DATA_URI } from 'src/constants/lakhi-logo-data';
+import { DEJAVU_SANS_BOLD_B64, DEJAVU_SANS_REGULAR_B64 } from 'src/constants/lakhi-pdf-fonts';
 import {
   DEFAULT_MATERIAL_SPECS,
   DEFAULT_TERMS,
@@ -55,18 +58,28 @@ const HAIRLINE = rgb(0.937, 0.937, 0.937);
 const GREY_BG = rgb(0.98, 0.98, 0.98);
 const FOOT = rgb(0.65, 0.65, 0.65);
 
-/** Make a string safe for WinAnsi (standard-font) encoding. */
-export const safe = (s: unknown): string =>
-  String(s ?? '')
-    .replace(/₹/g, 'Rs ')
-    .replace(/[—–]/g, '-')
-    .replace(/[’‘]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[·•]/g, '-')
-    .replace(/\t/g, ' ')
-    .replace(/[^\x20-\xFF]/g, '?');
+/** Glyphs beyond Latin-1 that the embedded DejaVu subset includes. */
+const KEEP_EXTRA = '\u20B9\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u00B7\u2032\u2033';
 
-/** Money for the PDF, e.g. 174100 -> "Rs 1,74,100" (WinAnsi has no ₹ glyph). */
+/**
+ * Keep only glyphs the embedded font subset can render: Latin-1 (incl. accents),
+ * the rupee sign and a few typographic marks. Anything else (e.g. non-Latin
+ * scripts) becomes "?", so a missing glyph never crashes or renders as tofu.
+ */
+export const safe = (s: unknown): string => {
+  let out = '';
+  for (const ch of String(s ?? '')) {
+    if (ch === '\t') {
+      out += ' ';
+      continue;
+    }
+    const c = ch.codePointAt(0) ?? 0;
+    out += (c >= 0x20 && c <= 0xff) || KEEP_EXTRA.includes(ch) ? ch : '?';
+  }
+  return out;
+};
+
+/** Money for the PDF, e.g. 174100 -> "₹1,74,100". */
 const rs = (n: number): string => safe(formatInr(n));
 
 /* -------------------------------------------------------------------------- */
@@ -194,13 +207,16 @@ export async function buildQuotePdf(doc: QuoteDocument): Promise<Uint8Array> {
   const warranty = doc.warranty ?? DEFAULT_WARRANTY;
 
   const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
   pdf.setTitle(safe(`${doc.header.quoteNumber} - Lakhi Interiors`));
   pdf.setAuthor('Lakhi Architects & Interiors');
   pdf.setCreator('Lakhi CRM');
 
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const italic = await pdf.embedFont(StandardFonts.HelveticaOblique);
+  // Embedded DejaVu Sans subsets (so ₹ renders); subset again at embed time so
+  // the output PDF only carries the glyphs this document actually uses.
+  const font = await pdf.embedFont(Uint8Array.from(Buffer.from(DEJAVU_SANS_REGULAR_B64, 'base64')), { subset: true });
+  const bold = await pdf.embedFont(Uint8Array.from(Buffer.from(DEJAVU_SANS_BOLD_B64, 'base64')), { subset: true });
+  const italic = font; // no italic weight embedded; regular reads fine for the few italic lines
 
   let logo: PDFImage | null = null;
   try {

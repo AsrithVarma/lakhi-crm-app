@@ -56,18 +56,18 @@ const sampleDoc = (overrides: Partial<QuoteDocument> = {}): QuoteDocument => ({
   ...overrides,
 });
 
-describe('safe (WinAnsi sanitiser)', () => {
-  it('replaces the rupee sign with "Rs "', () => {
-    expect(safe('₹1,74,100')).toBe('Rs 1,74,100');
+describe('safe (font-subset sanitiser)', () => {
+  it('keeps the rupee sign (the embedded font has it)', () => {
+    expect(safe('₹1,74,100')).toBe('₹1,74,100');
   });
 
-  it('normalises dashes and smart quotes to ASCII', () => {
-    expect(safe('A — B')).toBe('A - B');
-    expect(safe('the designer’s “works”')).toBe('the designer\'s "works"');
+  it('keeps typographic dashes and smart quotes', () => {
+    expect(safe('A — B')).toBe('A — B');
+    expect(safe('the designer’s “works”')).toBe('the designer’s “works”');
   });
 
-  it('strips characters outside WinAnsi (e.g. non-Latin scripts)', () => {
-    // Telugu letters cannot be encoded by a standard PDF font → each replaced, not thrown.
+  it('replaces characters outside the subset (e.g. non-Latin scripts) with "?"', () => {
+    // Telugu letters are not in the subset → each replaced, never tofu or a crash.
     expect(safe('రవి Kumar')).toBe('??? Kumar');
   });
 
