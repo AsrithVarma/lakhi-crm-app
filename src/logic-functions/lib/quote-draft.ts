@@ -24,13 +24,18 @@
 
 import { MeasurementItemType, RateCategory } from 'src/constants/m2-identifiers';
 import {
+  applyGrandTotalRules,
   computeQuote,
   DEFAULT_PAYMENT_SPLIT,
+  lineAdjustmentFactor,
+  NEUTRAL_PRICING_RULES,
   paymentMilestones,
+  round2,
   type LineItemInput,
   type PaymentSplit,
   type PaymentStage,
   type PricingMode,
+  type PricingRules,
   type RateSet,
   type SectionInput,
   type SectionKind,
@@ -195,6 +200,9 @@ export type LineDraft = {
 export type QuoteDraft = {
   woodworkTotal: number;
   servicesTotal: number;
+  /** sum of the (loading/hardware/tier-baked) line amounts; persisted as the quote subtotal */
+  lineSum: number;
+  /** lineSum + flat charge, rounded, then floored at the minimum order value */
   grandTotal: number;
   unpricedCount: number;
   paymentStages: PaymentStage[];
@@ -211,9 +219,11 @@ const sectionLetter = (index: number): string => String.fromCharCode(65 + index)
 export const buildQuoteDraft = (opts: {
   measurements: MeasurementLike[];
   rateCard: ResolvedRateCard;
+  rules?: PricingRules;
   split?: PaymentSplit;
 }): QuoteDraft => {
   const { measurements, rateCard } = opts;
+  const rules = opts.rules ?? NEUTRAL_PRICING_RULES;
 
   // Group woodwork measurements by room (first-seen order); collect services apart.
   const woodworkRooms: { room: string; items: MeasurementLike[] }[] = [];
@@ -259,6 +269,9 @@ export const buildQuoteDraft = (opts: {
   let order = 0;
   sections.forEach((section, si) => {
     const priced = totals.sections[si];
+    // Baked-in display: fold loading (all lines) and the hardware allowance
+    // (woodwork only) into each line's rate and amount. Tier is already in the rate.
+    const factor = lineAdjustmentFactor(rules, section.kind);
     section.lines.forEach((input, li) => {
       const p = priced.lines[li];
       const category = input.itemType ?? RateCategory.OTHER;
@@ -273,8 +286,8 @@ export const buildQuoteDraft = (opts: {
         lengthUnit: input.unit ?? 'FT',
         areaSqft: p.area,
         quantity: input.quantity ?? null,
-        rate: p.rate,
-        amount: p.amount,
+        rate: p.rate == null ? null : round2(p.rate * factor),
+        amount: p.amount == null ? null : round2(p.amount * factor),
         gstPercent: rateCard.gstByCategory[category] ?? 18,
         sacHsnCode: rateCard.sacByCategory[category] ?? null,
         rateCardItemId: rateCard.idByCategory[category] ?? null,
@@ -283,12 +296,24 @@ export const buildQuoteDraft = (opts: {
     });
   });
 
+  // Totals from the baked line amounts. Flat charge, rounding and the min-order
+  // floor apply to the grand total only (no new Quote fields, no adjustment rows).
+  const woodworkTotal = round2(
+    lineDrafts.filter((l) => l.sectionKind === 'WOODWORK').reduce((s, l) => s + (l.amount ?? 0), 0),
+  );
+  const servicesTotal = round2(
+    lineDrafts.filter((l) => l.sectionKind === 'SERVICES').reduce((s, l) => s + (l.amount ?? 0), 0),
+  );
+  const lineSum = round2(woodworkTotal + servicesTotal);
+  const grandTotal = applyGrandTotalRules(lineSum, rules);
+
   return {
-    woodworkTotal: totals.woodworkTotal,
-    servicesTotal: totals.servicesTotal,
-    grandTotal: totals.grandTotal,
+    woodworkTotal,
+    servicesTotal,
+    lineSum,
+    grandTotal,
     unpricedCount: totals.unpricedCount,
-    paymentStages: paymentMilestones(totals.grandTotal, opts.split ?? DEFAULT_PAYMENT_SPLIT),
+    paymentStages: paymentMilestones(grandTotal, opts.split ?? DEFAULT_PAYMENT_SPLIT),
     lineDrafts,
   };
 };

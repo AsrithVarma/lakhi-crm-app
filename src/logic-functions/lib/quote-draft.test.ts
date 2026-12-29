@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MeasurementItemType, RateCategory, RateTier } from 'src/constants/m2-identifiers';
 
+import { NEUTRAL_PRICING_RULES, type PricingRules } from './quote-pricing';
 import {
   buildQuoteDraft,
   buildRateSet,
@@ -185,5 +186,71 @@ describe('buildQuoteDraft', () => {
 
   it('is deterministic — same input, same output', () => {
     expect(buildQuoteDraft({ measurements, rateCard })).toEqual(buildQuoteDraft({ measurements, rateCard }));
+  });
+
+  describe('pricing rules (Phase 2 slice 1)', () => {
+    it('neutral rules leave every total and line amount unchanged', () => {
+      const withNeutral = buildQuoteDraft({ measurements, rateCard, rules: NEUTRAL_PRICING_RULES });
+      const without = buildQuoteDraft({ measurements, rateCard });
+      expect(withNeutral).toEqual(without);
+      expect(withNeutral.lineSum).toBe(174100);
+      expect(withNeutral.grandTotal).toBe(174100);
+    });
+
+    it('bakes loading into every line (rate and amount), reflected in lineSum', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, loadingPercent: 10 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.woodworkTotal).toBe(177210); // 161100 × 1.1
+      expect(d.servicesTotal).toBe(14300); // 13000 × 1.1
+      expect(d.lineSum).toBe(191510);
+      expect(d.grandTotal).toBe(191510);
+      const ward = d.lineDrafts[0];
+      expect(ward.rate).toBe(1705); // 1550 × 1.1
+      expect(ward.amount).toBe(122760); // 111600 × 1.1
+    });
+
+    it('applies the hardware allowance to woodwork only', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, hardwareAllowancePercent: 5 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.woodworkTotal).toBe(169155); // 161100 × 1.05
+      expect(d.servicesTotal).toBe(13000); // unchanged
+      expect(d.lineSum).toBe(182155);
+    });
+
+    it('adds the flat charge to the grand total but not to any line or lineSum', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, flatChargeAmount: 5000 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.lineSum).toBe(174100);
+      expect(d.grandTotal).toBe(179100);
+      expect(d.lineDrafts[0].amount).toBe(111600); // line unchanged
+      const sum = d.paymentStages.reduce((s, x) => s + x.amount, 0);
+      expect(sum).toBeCloseTo(179100, 2); // split is on the final grand total
+    });
+
+    it('rounds and floors the grand total only (lineSum stays raw)', () => {
+      const rounded = buildQuoteDraft({ measurements, rateCard, rules: { ...NEUTRAL_PRICING_RULES, roundGrandTotalTo: 1000 } });
+      expect(rounded.lineSum).toBe(174100);
+      expect(rounded.grandTotal).toBe(174000); // nearest 1000
+
+      const floored = buildQuoteDraft({ measurements, rateCard, rules: { ...NEUTRAL_PRICING_RULES, minimumOrderValue: 200000 } });
+      expect(floored.lineSum).toBe(174100);
+      expect(floored.grandTotal).toBe(200000);
+    });
+
+    it('keeps an unpriceable line null under rules (no 0, no NaN)', () => {
+      const d = buildQuoteDraft({
+        measurements: [
+          { room: 'Study', itemType: MeasurementItemType.WARDROBE, widthFt: 4, heightFt: 7 }, // 28 × 1550
+          { room: 'Study', itemType: MeasurementItemType.OTHER, widthFt: 2, heightFt: 2 }, // no rate
+        ],
+        rateCard,
+        rules: { ...NEUTRAL_PRICING_RULES, loadingPercent: 10 },
+      });
+      expect(d.unpricedCount).toBe(1);
+      const unpriced = d.lineDrafts.find((l) => l.rate == null);
+      expect(unpriced?.amount).toBeNull();
+      const priced = d.lineDrafts.find((l) => l.amount != null);
+      expect(priced?.amount).toBe(47740); // 28 × 1550 × 1.1
+    });
   });
 });
