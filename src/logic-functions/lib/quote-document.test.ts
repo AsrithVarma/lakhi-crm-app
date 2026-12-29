@@ -159,3 +159,75 @@ describe('draftLinesToDocSections', () => {
     expect(secs[2].kind).toBe('SERVICES');
   });
 });
+
+describe('buildQuoteHtml scope block (Phase 2 slice 1)', () => {
+  it('renders a Project scope block with inclusions and exclusions when present', () => {
+    const html = buildQuoteHtml({
+      ...doc,
+      scope: {
+        inclusions: ['Modular kitchen with soft-close', 'Two wardrobes'],
+        exclusions: ['Civil & plumbing work', 'Loose furniture'],
+      },
+    });
+    expect(html).toContain('Project scope');
+    expect(html).toContain('Modular kitchen with soft-close');
+    expect(html).toContain('Two wardrobes');
+    expect(html).toContain('Civil &amp; plumbing work');
+    expect(html).toContain('Loose furniture');
+  });
+
+  it('renders no Project scope block when scope is absent and does not crash', () => {
+    expect(buildQuoteHtml(doc)).not.toContain('Project scope');
+    expect(buildQuoteHtml({ ...doc, scope: null })).not.toContain('Project scope');
+    expect(buildQuoteHtml({ ...doc, scope: { inclusions: [], exclusions: [] } })).not.toContain('Project scope');
+  });
+
+  it('escapes scope text', () => {
+    const html = buildQuoteHtml({ ...doc, scope: { inclusions: ['<script>x</script>'], exclusions: [] } });
+    expect(html).not.toContain('<script>x</script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+});
+
+describe('buildQuoteHtml charge + adjustment rows (Phase 2 slice 1)', () => {
+  it('renders the flat charge line with its label and foots to the grand total', () => {
+    const html = buildQuoteHtml({
+      ...doc,
+      grandTotal: 179100,
+      charges: { flatCharge: 5000, flatChargeLabel: 'Site & installation', adjustment: 0 },
+    });
+    expect(html).toContain('Site &amp; installation');
+    expect(html).toContain('₹5,000');
+    expect(html).not.toContain('Rounding adjustment');
+    // woodwork 1,61,100 + services 13,000 + flat 5,000 = grand 1,79,100
+    expect(html).toContain('₹1,79,100');
+  });
+
+  it('renders a rounding adjustment line when non-zero (including negative)', () => {
+    const html = buildQuoteHtml({
+      ...doc,
+      grandTotal: 179000,
+      charges: { flatCharge: 5000, flatChargeLabel: 'Site & installation', adjustment: -100 },
+    });
+    expect(html).toContain('Rounding adjustment');
+    expect(html).toContain('-₹100');
+  });
+
+  it('renders no charge rows when charges is absent or all-zero', () => {
+    expect(buildQuoteHtml(doc)).not.toContain('Rounding adjustment');
+    expect(buildQuoteHtml({ ...doc, charges: null })).not.toContain('Rounding adjustment');
+    const z = buildQuoteHtml({ ...doc, charges: { flatCharge: 0, flatChargeLabel: 'ZeroLabel', adjustment: 0 } });
+    expect(z).not.toContain('Rounding adjustment');
+    expect(z).not.toContain('ZeroLabel');
+  });
+
+  it('escapes the charge label', () => {
+    const html = buildQuoteHtml({
+      ...doc,
+      grandTotal: 179100,
+      charges: { flatCharge: 5000, flatChargeLabel: '<b>fee</b>', adjustment: 0 },
+    });
+    expect(html).toContain('&lt;b&gt;fee&lt;/b&gt;');
+    expect(html).not.toContain('<b>fee</b>');
+  });
+});

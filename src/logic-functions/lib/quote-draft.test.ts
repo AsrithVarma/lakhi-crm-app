@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MeasurementItemType, RateCategory, RateTier } from 'src/constants/m2-identifiers';
 
+import { NEUTRAL_PRICING_RULES, round2, type PricingRules } from './quote-pricing';
 import {
   buildQuoteDraft,
   buildRateSet,
@@ -53,6 +54,33 @@ describe('buildRateSet', () => {
     );
     expect(rc.rates[RateCategory.WARDROBE]).toBeUndefined();
     expect(rc.rates[RateCategory.TV_UNIT]).toBe(1350);
+  });
+});
+
+describe('buildRateSet tier multiplier (Phase 2 slice 1)', () => {
+  const MULT = { STANDARD: 3, PREMIUM: 2, LUXURY: 1.5 };
+
+  it('uses an exact-tier rate as-is, ignoring the multiplier', () => {
+    const rc = buildRateSet([rate('p', RateCategory.WARDROBE, 1000, RateTier.PREMIUM)], RateTier.PREMIUM, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
+  });
+
+  it('scales a tier-less base rate by the tier multiplier', () => {
+    const base: RateCardLike = { id: 'b', category: RateCategory.WARDROBE, sellRate: 1000, gstPercent: 18 };
+    const rc = buildRateSet([base], RateTier.LUXURY, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1500);
+    expect(rc.idByCategory[RateCategory.WARDROBE]).toBe('b');
+  });
+
+  it('leaves a non-matching tiered rate unscaled when there is no base', () => {
+    const rc = buildRateSet([rate('l', RateCategory.WARDROBE, 1000, RateTier.LUXURY)], RateTier.STANDARD, MULT);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
+  });
+
+  it('leaves a tier-less base rate unchanged when multipliers are omitted (back-compat)', () => {
+    const base: RateCardLike = { id: 'b', category: RateCategory.WARDROBE, sellRate: 1000, gstPercent: 18 };
+    const rc = buildRateSet([base], RateTier.LUXURY);
+    expect(rc.rates[RateCategory.WARDROBE]).toBe(1000);
   });
 });
 
@@ -158,5 +186,88 @@ describe('buildQuoteDraft', () => {
 
   it('is deterministic — same input, same output', () => {
     expect(buildQuoteDraft({ measurements, rateCard })).toEqual(buildQuoteDraft({ measurements, rateCard }));
+  });
+
+  describe('pricing rules (Phase 2 slice 1)', () => {
+    it('neutral rules leave every total and line amount unchanged', () => {
+      const withNeutral = buildQuoteDraft({ measurements, rateCard, rules: NEUTRAL_PRICING_RULES });
+      const without = buildQuoteDraft({ measurements, rateCard });
+      expect(withNeutral).toEqual(without);
+      expect(withNeutral.lineSum).toBe(174100);
+      expect(withNeutral.grandTotal).toBe(174100);
+    });
+
+    it('bakes loading into every line (rate and amount), reflected in lineSum', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, loadingPercent: 10 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.woodworkTotal).toBe(177210); // 161100 × 1.1
+      expect(d.servicesTotal).toBe(14300); // 13000 × 1.1
+      expect(d.lineSum).toBe(191510);
+      expect(d.grandTotal).toBe(191510);
+      const ward = d.lineDrafts[0];
+      expect(ward.rate).toBe(1705); // 1550 × 1.1
+      expect(ward.amount).toBe(122760); // 111600 × 1.1
+    });
+
+    it('applies the hardware allowance to woodwork only', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, hardwareAllowancePercent: 5 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.woodworkTotal).toBe(169155); // 161100 × 1.05
+      expect(d.servicesTotal).toBe(13000); // unchanged
+      expect(d.lineSum).toBe(182155);
+    });
+
+    it('adds the flat charge to the grand total but not to any line or lineSum', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, flatChargeAmount: 5000 };
+      const d = buildQuoteDraft({ measurements, rateCard, rules });
+      expect(d.lineSum).toBe(174100);
+      expect(d.grandTotal).toBe(179100);
+      expect(d.lineDrafts[0].amount).toBe(111600); // line unchanged
+      const sum = d.paymentStages.reduce((s, x) => s + x.amount, 0);
+      expect(sum).toBeCloseTo(179100, 2); // split is on the final grand total
+    });
+
+    it('rounds and floors the grand total only (lineSum stays raw)', () => {
+      const rounded = buildQuoteDraft({ measurements, rateCard, rules: { ...NEUTRAL_PRICING_RULES, roundGrandTotalTo: 1000 } });
+      expect(rounded.lineSum).toBe(174100);
+      expect(rounded.grandTotal).toBe(174000); // nearest 1000
+
+      const floored = buildQuoteDraft({ measurements, rateCard, rules: { ...NEUTRAL_PRICING_RULES, minimumOrderValue: 200000 } });
+      expect(floored.lineSum).toBe(174100);
+      expect(floored.grandTotal).toBe(200000);
+    });
+
+    it('keeps an unpriceable line null under rules (no 0, no NaN)', () => {
+      const d = buildQuoteDraft({
+        measurements: [
+          { room: 'Study', itemType: MeasurementItemType.WARDROBE, widthFt: 4, heightFt: 7 }, // 28 × 1550
+          { room: 'Study', itemType: MeasurementItemType.OTHER, widthFt: 2, heightFt: 2 }, // no rate
+        ],
+        rateCard,
+        rules: { ...NEUTRAL_PRICING_RULES, loadingPercent: 10 },
+      });
+      expect(d.unpricedCount).toBe(1);
+      const unpriced = d.lineDrafts.find((l) => l.rate == null);
+      expect(unpriced?.amount).toBeNull();
+      const priced = d.lineDrafts.find((l) => l.amount != null);
+      expect(priced?.amount).toBe(47740); // 28 × 1550 × 1.1
+    });
+
+    it('rounds each line amount to paise (≤2 decimals) under neutral rules for a fractional area', () => {
+      const fcCard = buildRateSet(
+        [rate('rc-fc', RateCategory.FALSE_CEILING, 65, RateTier.STANDARD)],
+        RateTier.STANDARD,
+      );
+      const raw = 200.125 * 65; // 13008.125 — more than two decimal places
+      const d = buildQuoteDraft({
+        measurements: [{ room: 'Living', itemType: MeasurementItemType.FALSE_CEILING, areaSqft: 200.125 }],
+        rateCard: fcCard,
+        rules: NEUTRAL_PRICING_RULES,
+      });
+      const amt = d.lineDrafts[0].amount;
+      expect(amt).toBe(round2(raw)); // persisted in paise, not the raw product
+      expect(amt).not.toBe(raw); // demonstrates the baked-amount rounding (pre-branch stored raw)
+      expect(d.servicesTotal).toBe(round2(raw));
+    });
   });
 });

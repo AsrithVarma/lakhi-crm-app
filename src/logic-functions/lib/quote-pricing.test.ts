@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyGrandTotalRules,
   computeQuote,
   DEFAULT_PAYMENT_SPLIT,
+  lineAdjustmentFactor,
+  NEUTRAL_PRICING_RULES,
   paymentMilestones,
   priceLine,
   priceSection,
   resolveRate,
+  roundToStep,
   toSqft,
   type LineItemInput,
+  type PricingRules,
   type SectionInput,
 } from './quote-pricing';
 
@@ -228,5 +233,56 @@ describe('paymentMilestones (10/50/35/5)', () => {
   it('uses the default split of four stages', () => {
     expect(DEFAULT_PAYMENT_SPLIT).toHaveLength(4);
     expect(DEFAULT_PAYMENT_SPLIT.reduce((s, x) => s + x.percent, 0)).toBe(100);
+  });
+});
+
+describe('pricing-rule helpers (Phase 2 slice 1)', () => {
+  describe('lineAdjustmentFactor', () => {
+    it('applies loading × hardware on woodwork, loading only on services', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, loadingPercent: 10, hardwareAllowancePercent: 5 };
+      expect(lineAdjustmentFactor(rules, 'WOODWORK')).toBeCloseTo(1.1 * 1.05, 10);
+      expect(lineAdjustmentFactor(rules, 'SERVICES')).toBeCloseTo(1.1, 10);
+    });
+
+    it('is 1 for both kinds under neutral rules', () => {
+      expect(lineAdjustmentFactor(NEUTRAL_PRICING_RULES, 'WOODWORK')).toBe(1);
+      expect(lineAdjustmentFactor(NEUTRAL_PRICING_RULES, 'SERVICES')).toBe(1);
+    });
+  });
+
+  describe('roundToStep', () => {
+    it('rounds to the nearest step', () => {
+      expect(roundToStep(1740, 100)).toBe(1700);
+      expect(roundToStep(1750, 100)).toBe(1800);
+    });
+    it('leaves the value unchanged when step is 0', () => {
+      expect(roundToStep(49843.75, 0)).toBe(49843.75);
+    });
+  });
+
+  describe('applyGrandTotalRules', () => {
+    it('adds the flat charge', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, flatChargeAmount: 5000 };
+      expect(applyGrandTotalRules(100000, rules)).toBe(105000);
+    });
+    it('rounds the grand total to the step', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, roundGrandTotalTo: 1000 };
+      expect(applyGrandTotalRules(104300, rules)).toBe(104000);
+    });
+    it('applies the floor AFTER rounding so rounding never breaches the minimum', () => {
+      const rules: PricingRules = { ...NEUTRAL_PRICING_RULES, roundGrandTotalTo: 1000, minimumOrderValue: 49500 };
+      // 49400 rounds down to 49000 (< min); the floor must raise it back to 49500.
+      expect(applyGrandTotalRules(49400, rules)).toBe(49500);
+    });
+    it('is the identity under neutral rules', () => {
+      expect(applyGrandTotalRules(174100, NEUTRAL_PRICING_RULES)).toBe(174100);
+    });
+  });
+});
+
+describe('NEUTRAL_PRICING_RULES is immutable', () => {
+  it('is frozen, including its nested tier multipliers', () => {
+    expect(Object.isFrozen(NEUTRAL_PRICING_RULES)).toBe(true);
+    expect(Object.isFrozen(NEUTRAL_PRICING_RULES.tierMultipliers)).toBe(true);
   });
 });

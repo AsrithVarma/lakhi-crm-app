@@ -388,6 +388,10 @@ export async function buildQuotePdf(doc: QuoteDocument): Promise<Uint8Array> {
   };
   totalRow('Woodwork total', rs(doc.woodworkTotal), font, INK);
   totalRow('Services & finishing (K)', rs(doc.servicesTotal), font, INK);
+  if (doc.charges) {
+    if (doc.charges.flatCharge !== 0) totalRow(doc.charges.flatChargeLabel, rs(doc.charges.flatCharge), font, INK);
+    if (doc.charges.adjustment !== 0) totalRow('Rounding adjustment', rs(doc.charges.adjustment), font, INK);
+  }
   page.drawLine({ start: { x: totalsLeft, y: y + 6 }, end: { x: MX + CW, y: y + 6 }, thickness: 1.2, color: PINK });
   y -= 2;
   totalRow('Grand total', rs(doc.grandTotal), bold, PINK, 13);
@@ -419,6 +423,30 @@ export async function buildQuotePdf(doc: QuoteDocument): Promise<Uint8Array> {
     y -= 10;
   }
   y -= 12;
+
+  /* ----- project scope (from the matching Scope Template) ----- */
+  const inclusions = doc.scope?.inclusions ?? [];
+  const exclusions = doc.scope?.exclusions ?? [];
+  if (inclusions.length > 0 || exclusions.length > 0) {
+    h2('Project scope');
+    const scopeList = (label: string, items: string[], color: ReturnType<typeof rgb>) => {
+      if (items.length === 0) return;
+      need(13);
+      left(label, MX, y - 9, 8.5, bold, INK);
+      y -= 13;
+      for (const it of items) {
+        const lines = wrap(it, font, 8.5, CW - 16);
+        const rowH = lines.length * 11 + 3;
+        need(rowH);
+        left('-', MX, y - 9, 8.5, font, MUTED);
+        lines.forEach((l, di) => left(l, MX + 12, y - 9 - di * 11, 8.5, font, color));
+        y -= rowH;
+      }
+    };
+    scopeList('Inclusions', inclusions, INK);
+    scopeList('Exclusions', exclusions, MUTED);
+    y -= 12;
+  }
 
   /* ----- material specifications ----- */
   h2('Material specifications');

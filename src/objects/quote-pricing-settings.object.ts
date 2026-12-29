@@ -1,0 +1,132 @@
+import { defineObject, FieldType } from 'twenty-sdk/define';
+
+import {
+  QPS_FLAT_CHARGE_AMOUNT_FIELD_UID,
+  QPS_FLAT_CHARGE_LABEL_FIELD_UID,
+  QPS_HARDWARE_ALLOWANCE_PERCENT_FIELD_UID,
+  QPS_IS_ACTIVE_FIELD_UID,
+  QPS_LOADING_PERCENT_FIELD_UID,
+  QPS_MINIMUM_ORDER_VALUE_FIELD_UID,
+  QPS_NAME_FIELD_UID,
+  QPS_ROUND_GRAND_TOTAL_TO_FIELD_UID,
+  QPS_TIER_MULTIPLIER_LUXURY_FIELD_UID,
+  QPS_TIER_MULTIPLIER_PREMIUM_FIELD_UID,
+  QPS_TIER_MULTIPLIER_STANDARD_FIELD_UID,
+  QUOTE_PRICING_SETTINGS_OBJECT_UID,
+} from 'src/constants/m2-pricing-identifiers';
+
+/**
+ * Lakhi Settings — Quote Pricing Settings. The quote pricing rules live here AS DATA so
+ * Owner/Admin can tune loading, hardware allowance, a flat fee, the minimum order value,
+ * rounding and finish-tier multipliers without a developer; the quote engine reads the
+ * active record at run time. Defaults are NEUTRAL (percentages 0, multipliers 1) so no
+ * existing quote total changes until real figures are entered.
+ */
+export default defineObject({
+  universalIdentifier: QUOTE_PRICING_SETTINGS_OBJECT_UID,
+  nameSingular: 'quotePricingSettings',
+  namePlural: 'quotePricingSettingsItems',
+  labelSingular: 'Quote Pricing Settings',
+  labelPlural: 'Quote Pricing Settings',
+  description: 'Quote pricing rules (loading, hardware allowance, flat fee, min order, rounding, tier multipliers) read by the quote engine at run time',
+  icon: 'IconReceiptRupee',
+  labelIdentifierFieldMetadataUniversalIdentifier: QPS_NAME_FIELD_UID,
+  fields: [
+    {
+      universalIdentifier: QPS_NAME_FIELD_UID,
+      type: FieldType.TEXT,
+      name: 'name',
+      label: 'Settings name',
+      icon: 'IconAbc',
+    },
+    {
+      universalIdentifier: QPS_LOADING_PERCENT_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'loadingPercent',
+      label: 'Loading / wastage %',
+      description: 'Uplift applied to the whole priced subtotal',
+      icon: 'IconPercentage',
+      defaultValue: 0,
+    },
+    {
+      universalIdentifier: QPS_HARDWARE_ALLOWANCE_PERCENT_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'hardwareAllowancePercent',
+      label: 'Hardware allowance %',
+      description: 'Allowance as a % of woodwork value (handles, fittings)',
+      icon: 'IconTool',
+      defaultValue: 0,
+    },
+    {
+      universalIdentifier: QPS_FLAT_CHARGE_AMOUNT_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'flatChargeAmount',
+      label: 'Flat charge',
+      description: 'A fixed fee added to every quote total (empty = none)',
+      icon: 'IconCurrencyRupee',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QPS_FLAT_CHARGE_LABEL_FIELD_UID,
+      type: FieldType.TEXT,
+      name: 'flatChargeLabel',
+      label: 'Flat charge label',
+      description: 'Working default; editable',
+      icon: 'IconTag',
+    },
+    {
+      universalIdentifier: QPS_MINIMUM_ORDER_VALUE_FIELD_UID,
+      type: FieldType.CURRENCY,
+      name: 'minimumOrderValue',
+      label: 'Minimum order value',
+      description: 'Pre-GST grand-total floor (empty = no floor)',
+      icon: 'IconArrowBarToUp',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: QPS_ROUND_GRAND_TOTAL_TO_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'roundGrandTotalTo',
+      label: 'Round grand total to',
+      description: 'Round the pre-GST grand total to the nearest ₹X (0 = no rounding)',
+      icon: 'IconDecimal',
+      defaultValue: 0,
+    },
+    {
+      universalIdentifier: QPS_TIER_MULTIPLIER_STANDARD_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'tierMultiplierStandard',
+      label: 'Tier multiplier — Standard',
+      description: 'Multiplier on a tier-less base rate for Standard finish',
+      icon: 'IconStairs',
+      defaultValue: 1,
+    },
+    {
+      universalIdentifier: QPS_TIER_MULTIPLIER_PREMIUM_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'tierMultiplierPremium',
+      label: 'Tier multiplier — Premium',
+      description: 'Multiplier on a tier-less base rate for Premium finish',
+      icon: 'IconStairsUp',
+      defaultValue: 1,
+    },
+    {
+      universalIdentifier: QPS_TIER_MULTIPLIER_LUXURY_FIELD_UID,
+      type: FieldType.NUMBER,
+      name: 'tierMultiplierLuxury',
+      label: 'Tier multiplier — Luxury',
+      description: 'Multiplier on a tier-less base rate for Luxury finish',
+      icon: 'IconDiamond',
+      defaultValue: 1,
+    },
+    {
+      universalIdentifier: QPS_IS_ACTIVE_FIELD_UID,
+      type: FieldType.BOOLEAN,
+      name: 'isActive',
+      label: 'Active',
+      description: 'The quote engine uses the active settings record',
+      icon: 'IconCircleCheck',
+      defaultValue: true,
+    },
+  ],
+});

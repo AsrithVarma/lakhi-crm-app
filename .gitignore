@@ -41,3 +41,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 *.d.ts
+
+# superpowers plan-execution scratch (ledger, briefs, review packages)
+.superpowers/
