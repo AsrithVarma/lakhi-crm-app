@@ -28,6 +28,7 @@ import {
   countQuotesForOpportunity,
   createQuote,
   createQuoteLineItem,
+  getActivePricingRules,
   getActiveRateCardItems,
   getMeasurementsForVisit,
   getOpportunityForQuote,
@@ -89,8 +90,9 @@ export default defineLogicFunction({
         return { skipped: 'no active rate card items' };
       }
 
-      const rateCard = buildRateSet(rateEntries, opp?.finishTier ?? null);
-      const draft = buildQuoteDraft({ measurements, rateCard });
+      const rules = await getActivePricingRules(client);
+      const rateCard = buildRateSet(rateEntries, opp?.finishTier ?? null, rules.tierMultipliers);
+      const draft = buildQuoteDraft({ measurements, rateCard, rules });
 
       const quoteName = opp?.name ? `${opp.name} — draft quote` : 'Draft quote';
       const quoteId = await createQuote(client, {
@@ -98,9 +100,9 @@ export default defineLogicFunction({
         version: 1,
         status: QuoteStatus.DRAFT,
         opportunityId: visit.opportunityId,
-        subtotal: inrToMoney(draft.grandTotal), // pre-GST; GST applied at invoicing (M3)
+        subtotal: inrToMoney(draft.lineSum), // sum of priced lines, pre-GST (GST at invoicing, M3)
         taxTotal: inrToMoney(0),
-        grandTotal: inrToMoney(draft.grandTotal),
+        grandTotal: inrToMoney(draft.grandTotal), // lineSum + flat, rounded, floored at min order
         notes:
           `Auto-drafted from site visit measurements. Woodwork ₹${Math.round(draft.woodworkTotal)} + ` +
           `services ₹${Math.round(draft.servicesTotal)}. ` +
