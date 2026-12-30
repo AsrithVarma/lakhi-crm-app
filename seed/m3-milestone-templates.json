@@ -1,0 +1,27 @@
+{
+  "_comment": "M3 default payment milestone templates (owner-confirmed schedules). Read by the post-install seed only when no Milestone Template exists; edit in-app thereafter. See docs/m3-default-milestone-templates.md.",
+  "templates": [
+    {
+      "name": "Standard project",
+      "projectType": "FULL_HOME_INTERIOR",
+      "description": "Full-home standard payment schedule",
+      "isActive": true,
+      "lines": [
+        { "sequence": 0, "name": "Booking advance", "percentage": 10, "trigger": "ON_BOOKING" },
+        { "sequence": 1, "name": "Design sign-off / material order", "percentage": 50, "trigger": "ON_DESIGN_SIGNOFF" },
+        { "sequence": 2, "name": "After installation", "percentage": 35, "trigger": "ON_INSTALLATION" },
+        { "sequence": 3, "name": "At handover", "percentage": 5, "trigger": "ON_HANDOVER" }
+      ]
+    },
+    {
+      "name": "Rental makeover",
+      "projectType": "RENTAL_MAKEOVER",
+      "description": "Rental makeover payment schedule",
+      "isActive": true,
+      "lines": [
+        { "sequence": 0, "name": "Start", "percentage": 50, "trigger": "ON_BOOKING" },
+        { "sequence": 1, "name": "Handover", "percentage": 50, "trigger": "ON_HANDOVER" }
+      ]
+    }
+  ]
+}
