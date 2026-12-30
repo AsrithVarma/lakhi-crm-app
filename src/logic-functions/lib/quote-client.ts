@@ -9,6 +9,7 @@
  */
 
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
+import type { PackageLike, PackageLineLike } from 'src/logic-functions/lib/package-quote';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
 import { NEUTRAL_PRICING_RULES, type PricingRules } from 'src/logic-functions/lib/quote-pricing';
 import type { QuoteRow } from 'src/logic-functions/lib/quote-source';
@@ -604,4 +605,140 @@ export async function createScopeTemplate(
 ): Promise<string | null> {
   const res = await client.mutation({ createScopeTemplate: { __args: { data }, id: true } });
   return res?.createScopeTemplate?.id ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Package + Package Line (generate a quote from a package)                   */
+/* -------------------------------------------------------------------------- */
+
+export type PackageRecord = PackageLike & {
+  id: string;
+  tier: string | null;
+  scopeSummary: string | null;
+  isActive: boolean;
+  projectType: string | null;
+};
+
+export async function getPackage(client: GenqlClient, packageId: string): Promise<PackageRecord | null> {
+  const res = await client.query({
+    packages: {
+      __args: { filter: { id: { eq: packageId } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          tier: true,
+          kind: true,
+          fixedPrice: { amountMicros: true, currencyCode: true },
+          scopeSummary: true,
+          paymentSplit: true,
+          isActive: true,
+          projectType: true,
+        },
+      },
+    },
+  });
+  const p = res?.packages?.edges?.[0]?.node;
+  if (!p?.id) return null;
+  return {
+    id: String(p.id),
+    name: p.name ?? '',
+    tier: p.tier ?? null,
+    // An unset kind is treated as fixed, so it needs a price to be quoted.
+    kind: p.kind === 'SCOPE' ? 'SCOPE' : 'FIXED',
+    fixedPriceInr: moneyToInr(p.fixedPrice),
+    scopeSummary: p.scopeSummary ?? null,
+    paymentSplit: p.paymentSplit ?? null,
+    isActive: p.isActive === true,
+    projectType: p.projectType ?? null,
+  };
+}
+
+/** A package's lines in sequence order (scalar FK filter). */
+export async function getPackageLines(client: GenqlClient, packageId: string): Promise<PackageLineLike[]> {
+  const res = await client.query({
+    packageLines: {
+      __args: {
+        filter: { packageId: { eq: packageId } },
+        orderBy: [{ sequence: 'AscNullsLast' }],
+        first: 200,
+      },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          category: true,
+          pricingMode: true,
+          defaultAreaSqft: true,
+          defaultQty: true,
+          unitRate: { amountMicros: true, currencyCode: true },
+          amount: { amountMicros: true, currencyCode: true },
+          room: true,
+          sequence: true,
+        },
+      },
+    },
+  });
+  const edges = res?.packageLines?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({
+      name: n.name ?? undefined,
+      category: n.category ?? undefined,
+      pricingMode: n.pricingMode ?? undefined,
+      defaultAreaSqft: n.defaultAreaSqft ?? null,
+      defaultQty: n.defaultQty ?? null,
+      unitRateInr: moneyToInr(n.unitRate),
+      amountInr: moneyToInr(n.amount),
+      room: n.room ?? null,
+      sequence: n.sequence ?? null,
+    }));
+}
+
+export type ActivePackage = {
+  id: string;
+  name: string;
+  tier: string | null;
+  kind: string | null;
+  projectType: string | null;
+  isActive: boolean;
+};
+
+/** Active packages for the picker, optionally narrowed to one project type. */
+export async function getActivePackages(
+  client: GenqlClient,
+  projectType?: string | null,
+): Promise<ActivePackage[]> {
+  const res = await client.query({
+    packages: {
+      __args: {
+        filter: { isActive: { eq: true }, ...(projectType ? { projectType: { eq: projectType } } : {}) },
+        first: 200,
+      },
+      edges: { node: { id: true, name: true, tier: true, kind: true, projectType: true, isActive: true } },
+    },
+  });
+  const edges = res?.packages?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({
+      id: String(n.id),
+      name: n.name ?? '',
+      tier: n.tier ?? null,
+      kind: n.kind ?? null,
+      projectType: n.projectType ?? null,
+      isActive: n.isActive === true,
+    }));
+}
+
+export async function updateOpportunityFinishTier(
+  client: GenqlClient,
+  opportunityId: string,
+  tier: string,
+): Promise<void> {
+  await client.mutation({
+    updateOpportunity: { __args: { id: opportunityId, data: { finishTier: tier } }, id: true },
+  });
 }

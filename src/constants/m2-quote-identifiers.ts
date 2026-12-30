@@ -172,3 +172,14 @@ export const QLI_SECTION_KIND_OPTIONS: SelectOption[] = [
   { id: '4ab9ff89-5cd1-4569-9e43-1bc3f26bb64e', value: QuoteSectionKind.WOODWORK, label: 'Woodwork', position: 0, color: 'blue' },
   { id: '34f488bf-b3dd-43c3-bcf6-bcd41bdfb643', value: QuoteSectionKind.SERVICES, label: 'Services & finishing', position: 1, color: 'sky' },
 ];
+
+/* ----------------------------------------------------------------------------
+ * Generate a quote from a package (authenticated, role-gated POST route).
+ * -------------------------------------------------------------------------- */
+export const QUOTE_FROM_PACKAGE_ROUTE = '/quote-from-package';
+export const QUOTE_FROM_PACKAGE_ROUTE_LOGIC_FUNCTION_UID = '2126e485-95c0-4555-b282-4413c4edd68c';
+/** Roles allowed to call it: Designer and Sales Caller (src/roles). */
+export const QUOTE_FROM_PACKAGE_ROLE_UIDS: readonly string[] = [
+  'e341eac1-adcd-4040-9c73-749eb7925894',
+  '1c75e40a-6e2c-4657-8932-5251de053481',
+];

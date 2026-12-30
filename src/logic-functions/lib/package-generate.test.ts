@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+
+import { PackageKind, RateTier } from 'src/constants/m2-identifiers';
+import {
+  canGeneratePackageQuote,
+  parseGenerateIds,
+  resolveGenerateInputs,
+} from 'src/logic-functions/lib/package-generate';
+import designerRole from 'src/roles/designer.role';
+import ownerAdminRole from 'src/roles/owner-admin.role';
+import salesCallerRole from 'src/roles/sales-caller.role';
+
+const scopePkg = {
+  name: '2BHK',
+  kind: PackageKind.SCOPE,
+  fixedPriceInr: null,
+  paymentSplit: null,
+  tier: RateTier.PREMIUM as string | null,
+};
+const body = { opportunityId: 'opp-1', packageId: 'pkg-1' };
+
+describe('resolveGenerateInputs', () => {
+  it('rejects a missing or empty opportunityId', () => {
+    expect(resolveGenerateInputs({ packageId: 'pkg-1' }, scopePkg).ok).toBe(false);
+    expect(resolveGenerateInputs({ ...body, opportunityId: '  ' }, scopePkg).ok).toBe(false);
+  });
+
+  it('rejects a missing or empty packageId, and a non-object body', () => {
+    expect(resolveGenerateInputs({ opportunityId: 'opp-1' }, scopePkg).ok).toBe(false);
+    expect(resolveGenerateInputs({ ...body, packageId: '' }, scopePkg).ok).toBe(false);
+    expect(resolveGenerateInputs(null, scopePkg).ok).toBe(false);
+  });
+
+  it('rejects a fixed package with no price', () => {
+    const result = resolveGenerateInputs(body, { ...scopePkg, kind: PackageKind.FIXED });
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/price/) });
+  });
+
+  it('accepts a priced fixed package', () => {
+    const pkg = { ...scopePkg, kind: PackageKind.FIXED, fixedPriceInr: 350000 };
+    expect(resolveGenerateInputs(body, pkg).ok).toBe(true);
+  });
+
+  it('uses a valid body tier', () => {
+    expect(resolveGenerateInputs({ ...body, tier: RateTier.LUXURY }, scopePkg)).toEqual({
+      ok: true,
+      inputs: { opportunityId: 'opp-1', packageId: 'pkg-1', tier: RateTier.LUXURY },
+    });
+  });
+
+  it('falls back to the package tier when the body tier is absent or invalid', () => {
+    for (const tier of [undefined, 'GOLD', 7]) {
+      expect(resolveGenerateInputs({ ...body, tier }, scopePkg)).toMatchObject({
+        inputs: { tier: RateTier.PREMIUM },
+      });
+    }
+  });
+
+  it('yields a null tier when neither has one', () => {
+    expect(resolveGenerateInputs(body, { ...scopePkg, tier: null })).toMatchObject({
+      inputs: { tier: null },
+    });
+  });
+});
+
+describe('parseGenerateIds', () => {
+  it('returns trimmed ids, or null when either is missing', () => {
+    expect(parseGenerateIds({ opportunityId: ' a ', packageId: 'b' })).toEqual({
+      opportunityId: 'a',
+      packageId: 'b',
+    });
+    expect(parseGenerateIds({ opportunityId: 'a' })).toBeNull();
+  });
+});
+
+describe('canGeneratePackageQuote', () => {
+  const uid = (role: { config: { universalIdentifier: string } }) => ({
+    universalIdentifier: role.config.universalIdentifier,
+  });
+
+  it('allows the Designer and Sales Caller roles', () => {
+    expect(canGeneratePackageQuote([uid(designerRole)])).toBe(true);
+    expect(canGeneratePackageQuote([uid(salesCallerRole)])).toBe(true);
+  });
+
+  it('refuses other roles and no roles', () => {
+    expect(canGeneratePackageQuote([uid(ownerAdminRole)])).toBe(false);
+    expect(canGeneratePackageQuote([{ universalIdentifier: null }])).toBe(false);
+    expect(canGeneratePackageQuote([])).toBe(false);
+  });
+});
