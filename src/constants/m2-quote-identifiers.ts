@@ -183,3 +183,15 @@ export const QUOTE_FROM_PACKAGE_ROLE_UIDS: readonly string[] = [
   'e341eac1-adcd-4040-9c73-749eb7925894',
   '1c75e40a-6e2c-4657-8932-5251de053481',
 ];
+
+/* ----------------------------------------------------------------------------
+ * Active-packages listing route + the Opportunity record-page front component
+ * (Phase 2, Task 5). The front component reads the current opportunity id, lists
+ * active packages via this GET route, and POSTs the role-gated generate route
+ * above. Listing is low-risk, so this route needs only a signed-in user (no role
+ * gate); the generate route enforces Designer / Sales Caller.
+ * -------------------------------------------------------------------------- */
+export const ACTIVE_PACKAGES_ROUTE = '/active-packages';
+export const ACTIVE_PACKAGES_ROUTE_LOGIC_FUNCTION_UID = 'ed694d2d-fb90-4669-97db-717c40f99a1c';
+/** Front component: the Opportunity "Generate quote from package" button/picker. */
+export const QUOTE_FROM_PACKAGE_FRONT_COMPONENT_UID = '4bbafb3f-85b1-4713-bd5d-8dba588e837b';
