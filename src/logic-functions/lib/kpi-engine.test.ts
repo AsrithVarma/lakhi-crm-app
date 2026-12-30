@@ -5,12 +5,14 @@ import {
   computeKpis,
   financialYearOf,
   fyPeriod,
+  goalActual,
   inPeriod,
   type KpiResult,
   type MetricKey,
   type OppRow,
   type QuoteRow,
   monthPeriod,
+  quarterKeyOf,
   quarterPeriod,
 } from 'src/logic-functions/lib/kpi-engine';
 
@@ -145,5 +147,48 @@ describe('computeKpis', () => {
     for (const m of [KpiMetric.REVENUE_COLLECTED, KpiMetric.OVERDUE_RECEIVABLES, KpiMetric.GROSS_MARGIN_PCT]) {
       expect(val(r, m)).toBeNull();
     }
+  });
+
+  it('a Won-stage opp with wonAt=null is excluded from revenue/wins', () => {
+    const wonNoDate = computeKpis(
+      { opps: [opp({ id: 'X', lakhiStage: 'WON', wonValueInr: 999999, wonAt: null, createdAt: inDec })], quotes: [], now: NOW },
+      DEC,
+    );
+    expect(val(wonNoDate, KpiMetric.REVENUE_BOOKED)).toBe(0);
+    expect(val(wonNoDate, GoalMetric.PROJECTS_WON)).toBe(0);
+  });
+});
+
+describe('goal-actual selection (cron matching, pure)', () => {
+  it('quarterKeyOf returns the FY quarter token', () => {
+    expect(quarterKeyOf('2026-11-10T00:00:00.000Z')).toBe('Q3');
+    expect(quarterKeyOf('2027-02-15T00:00:00.000Z')).toBe('Q4'); // Jan-Mar = Q4
+    expect(quarterKeyOf('2026-04-01T00:00:00.000Z')).toBe('Q1');
+    expect(quarterKeyOf('2026-07-01T00:00:00.000Z')).toBe('Q2');
+  });
+
+  const ctx = {
+    currentFy: '2026-27',
+    currentQuarter: 'Q3',
+    fyResults: [{ metric: KpiMetric.REVENUE_BOOKED, unit: MetricUnit.INR, value: 900000 }] as KpiResult[],
+    quarterResults: [{ metric: KpiMetric.REVENUE_BOOKED, unit: MetricUnit.INR, value: 400000 }] as KpiResult[],
+  };
+
+  it('annual goal reads the FY window; quarter goal reads the current quarter', () => {
+    expect(goalActual({ metric: 'REVENUE_BOOKED', financialYear: '2026-27', period: 'ANNUAL' }, ctx)).toBe(900000);
+    expect(goalActual({ metric: 'REVENUE_BOOKED', financialYear: '2026-27', period: 'Q3' }, ctx)).toBe(400000);
+  });
+
+  it('non-current FY or non-current quarter -> null (not rolled up)', () => {
+    expect(goalActual({ metric: 'REVENUE_BOOKED', financialYear: '2025-26', period: 'ANNUAL' }, ctx)).toBeNull();
+    expect(goalActual({ metric: 'REVENUE_BOOKED', financialYear: '2026-27', period: 'Q1' }, ctx)).toBeNull();
+  });
+
+  it('tolerates surrounding whitespace in the FY string', () => {
+    expect(goalActual({ metric: 'REVENUE_BOOKED', financialYear: '  2026-27 ', period: ' ANNUAL ' }, ctx)).toBe(900000);
+  });
+
+  it('metric with no computed result -> null', () => {
+    expect(goalActual({ metric: 'LEADS', financialYear: '2026-27', period: 'ANNUAL' }, ctx)).toBeNull();
   });
 });

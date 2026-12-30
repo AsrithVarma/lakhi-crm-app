@@ -8,7 +8,7 @@
  */
 
 import { LakhiStage } from 'src/constants/m1-identifiers';
-import { GoalMetric, KpiMetric, MetricUnit } from 'src/constants/m5-identifiers';
+import { GoalMetric, GoalPeriod, KpiMetric, MetricUnit } from 'src/constants/m5-identifiers';
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
@@ -55,28 +55,31 @@ export function fyPeriod(iso: string): Period {
   };
 }
 
+/** FY quarter info for IST (y, m0): quarter number + its start year/month. */
+function quarterInfo(y: number, m: number, s: number): { q: number; startYear: number; startM0: number } {
+  if (m >= 3 && m <= 5) return { q: 1, startYear: s, startM0: 3 };
+  if (m >= 6 && m <= 8) return { q: 2, startYear: s, startM0: 6 };
+  if (m >= 9 && m <= 11) return { q: 3, startYear: s, startM0: 9 };
+  return { q: 4, startYear: s + 1, startM0: 0 }; // Jan-Mar of the next calendar year
+}
+
 /** The FY quarter period containing `iso`, label e.g. "FY26-27 Q3". */
 export function quarterPeriod(iso: string): Period {
   const { y, m } = istParts(iso);
   const s = fyStartYear(y, m);
-  let q: number;
-  let startYear: number;
-  let startM0: number;
-  if (m >= 3 && m <= 5) {
-    q = 1; startYear = s; startM0 = 3;
-  } else if (m >= 6 && m <= 8) {
-    q = 2; startYear = s; startM0 = 6;
-  } else if (m >= 9 && m <= 11) {
-    q = 3; startYear = s; startM0 = 9;
-  } else {
-    q = 4; startYear = s + 1; startM0 = 0; // Jan-Mar of the next calendar year
-  }
+  const { q, startYear, startM0 } = quarterInfo(y, m, s);
   const fyShort = `FY${String(s).slice(2)}-${String(s + 1).slice(2)}`;
   return {
     label: `${fyShort} Q${q}`,
     start: istMidnightIso(startYear, startM0, 1),
     end: istMidnightIso(startYear, startM0 + 3, 1),
   };
+}
+
+/** FY quarter token for `iso`, e.g. "Q3" (matches GoalPeriod Q1..Q4). */
+export function quarterKeyOf(iso: string): string {
+  const { y, m } = istParts(iso);
+  return `Q${quarterInfo(y, m, fyStartYear(y, m)).q}`;
 }
 
 /** The calendar-month period containing `iso`, label e.g. "Dec 2026". */
@@ -202,4 +205,31 @@ export function computeKpis(
     { metric: KpiMetric.OVERDUE_RECEIVABLES, unit: MetricUnit.INR, value: null },
     { metric: KpiMetric.GROSS_MARGIN_PCT, unit: MetricUnit.PERCENT, value: null },
   ];
+}
+
+export type GoalActualContext = {
+  currentFy: string;
+  currentQuarter: string; // "Q1".."Q4"
+  fyResults: KpiResult[];
+  quarterResults: KpiResult[];
+};
+
+/**
+ * The actual value to write for a Goal, or null to leave it untouched. Only the
+ * current FY's annual goal (from the FY window) and the current quarter's goals
+ * (from the quarter window) are rolled up; other periods return null. FY/period
+ * strings are trimmed before matching (Goal.financialYear is free text).
+ */
+export function goalActual(
+  goal: { metric: string | null; financialYear: string | null; period: string | null },
+  ctx: GoalActualContext,
+): number | null {
+  if ((goal.financialYear ?? '').trim() !== ctx.currentFy) return null;
+  const period = (goal.period ?? '').trim();
+  let results: KpiResult[] | null = null;
+  if (period === GoalPeriod.ANNUAL) results = ctx.fyResults;
+  else if (period === ctx.currentQuarter) results = ctx.quarterResults;
+  if (!results) return null;
+  const hit = results.find((x) => x.metric === goal.metric);
+  return hit?.value ?? null;
 }

@@ -12,3 +12,7 @@ export const OPPORTUNITY_WON_AT_FIELD_UID = '83c03ea0-26b9-4f50-8d6b-79cd5ce1899
 
 /** Daily KPI engine — cron that computes Goal actuals + KPI Snapshots. */
 export const KPI_DAILY_LOGIC_FUNCTION_UID = 'f8baef70-df7a-4858-bb7a-d9437f7e7b9a';
+
+/** Stamp Opportunity.wonAt on any Won/Execution/Handover transition (covers
+ *  wins made by a direct pipeline-stage change, not just quote acceptance). */
+export const STAMP_WON_AT_LOGIC_FUNCTION_UID = '1eca2aeb-d396-4609-8f83-dd12c8b9d75a';

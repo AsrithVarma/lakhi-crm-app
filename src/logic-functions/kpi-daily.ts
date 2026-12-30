@@ -25,9 +25,10 @@ import {
   computeKpis,
   financialYearOf,
   fyPeriod,
+  goalActual,
   monthPeriod,
+  quarterKeyOf,
   quarterPeriod,
-  type KpiResult,
 } from 'src/logic-functions/lib/kpi-engine';
 import {
   getGoals,
@@ -62,7 +63,7 @@ export default defineLogicFunction({
     const quarterP = quarterPeriod(now);
     const fyP = fyPeriod(now);
     const currentFy = financialYearOf(now);
-    const currentQuarter = quarterP.label.split(' ').pop() ?? ''; // "Q3"
+    const currentQuarter = quarterKeyOf(now); // "Q1".."Q4"
 
     const monthResults = computeKpis({ opps, quotes, now }, monthP);
     const quarterResults = computeKpis({ opps, quotes, now }, quarterP);
@@ -91,20 +92,13 @@ export default defineLogicFunction({
     }
 
     // 2) Goal actuals — current FY only; annual from FY window, quarter goals
-    //    from the current quarter. Other periods left untouched.
-    const findValue = (results: KpiResult[], metric: string | null): number | null => {
-      if (!metric) return null;
-      const hit = results.find((r) => r.metric === metric);
-      return hit?.value ?? null;
-    };
-
+    //    from the current quarter. Other periods left untouched (see goalActual).
+    const ctx = { currentFy, currentQuarter, fyResults, quarterResults };
     let goalsUpdated = 0;
+    let currentFyGoals = 0;
     for (const g of goals) {
-      if (g.financialYear !== currentFy) continue;
-      let value: number | null = null;
-      if (g.period === 'ANNUAL') value = findValue(fyResults, g.metric);
-      else if (g.period === currentQuarter) value = findValue(quarterResults, g.metric);
-      else continue; // past/future quarter of this FY — not rolled up now
+      if ((g.financialYear ?? '').trim() === currentFy) currentFyGoals += 1;
+      const value = goalActual(g, ctx);
       if (value == null) continue;
       try {
         await updateGoalActual(client, g.id, value);
@@ -112,6 +106,14 @@ export default defineLogicFunction({
       } catch (err) {
         console.error('[kpi-daily] goal error for', g.id, err instanceof Error ? err.message : String(err));
       }
+    }
+    // A current-FY goal set that produced no updates usually means a format
+    // mismatch (e.g. financialYear not "2026-27") — surface it rather than
+    // failing silently.
+    if (currentFyGoals > 0 && goalsUpdated === 0) {
+      console.warn(
+        `[kpi-daily] ${currentFyGoals} goal(s) tagged FY ${currentFy} but none matched a computable metric/period — check Goal.financialYear/period/metric values.`,
+      );
     }
 
     return {
