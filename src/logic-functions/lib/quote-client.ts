@@ -10,6 +10,7 @@
 
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
 import type { PackageLike, PackageLineLike } from 'src/logic-functions/lib/package-quote';
+import type { DefaultPackage, DefaultPackageLine } from 'src/logic-functions/lib/package-defaults';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
 import { NEUTRAL_PRICING_RULES, type PricingRules } from 'src/logic-functions/lib/quote-pricing';
 import type { QuoteRow } from 'src/logic-functions/lib/quote-source';
@@ -621,6 +622,35 @@ export type PackageRecord = PackageLike & {
   isActive: boolean;
   projectType: string | null;
 };
+
+/** Any Package record exists? (seed-only-if-empty guard). */
+export async function countPackages(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    packages: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.packages?.edges?.length ?? 0;
+}
+
+/** Create one active Package (used by the post-install seed). */
+export async function createPackage(client: GenqlClient, pkg: DefaultPackage): Promise<string | null> {
+  const { fixedPriceInr, lines: _lines, ...fields } = pkg;
+  const data: Record<string, unknown> = { ...fields, isActive: true };
+  if (fixedPriceInr != null) data.fixedPrice = inrToMoney(fixedPriceInr);
+  const res = await client.mutation({ createPackage: { __args: { data }, id: true } });
+  return res?.createPackage?.id ?? null;
+}
+
+/** Create one Package Line under a package (used by the post-install seed). */
+export async function createPackageLine(
+  client: GenqlClient,
+  packageId: string,
+  line: DefaultPackageLine,
+): Promise<string | null> {
+  const res = await client.mutation({
+    createPackageLine: { __args: { data: { ...line, packageId } }, id: true },
+  });
+  return res?.createPackageLine?.id ?? null;
+}
 
 export async function getPackage(client: GenqlClient, packageId: string): Promise<PackageRecord | null> {
   const res = await client.query({
