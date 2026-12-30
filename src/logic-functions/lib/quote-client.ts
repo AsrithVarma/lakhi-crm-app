@@ -36,14 +36,18 @@ export type SiteVisitForQuote = { id: string; status: string | null; opportunity
 
 export async function getSiteVisit(client: GenqlClient, id: string): Promise<SiteVisitForQuote | null> {
   const res = await client.query({
-    siteVisit: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      status: true,
-      opportunityId: true,
+    siteVisits: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          status: true,
+          opportunityId: true,
+        },
+      },
     },
   });
-  const v = res?.siteVisit;
+  const v = res?.siteVisits?.edges?.[0]?.node;
   if (!v?.id) return null;
   return { id: String(v.id), status: v.status ?? null, opportunityId: v.opportunityId ?? null };
 }
@@ -96,15 +100,19 @@ export async function getOpportunityForQuote(
   id: string,
 ): Promise<{ id: string; name: string | null; finishTier: string | null; projectType: string | null } | null> {
   const res = await client.query({
-    opportunity: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      name: true,
-      finishTier: true,
-      projectType: true,
+    opportunities: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          finishTier: true,
+          projectType: true,
+        },
+      },
     },
   });
-  const o = res?.opportunity;
+  const o = res?.opportunities?.edges?.[0]?.node;
   if (!o?.id) return null;
   return {
     id: String(o.id),
@@ -120,14 +128,18 @@ export async function getOpportunityForMessaging(
   id: string,
 ): Promise<{ id: string; name: string | null; pointOfContactId: string | null } | null> {
   const res = await client.query({
-    opportunity: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      name: true,
-      pointOfContactId: true,
+    opportunities: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          pointOfContactId: true,
+        },
+      },
     },
   });
-  const o = res?.opportunity;
+  const o = res?.opportunities?.edges?.[0]?.node;
   if (!o?.id) return null;
   return { id: String(o.id), name: o.name ?? null, pointOfContactId: o.pointOfContactId ?? null };
 }
@@ -213,15 +225,19 @@ export type QuoteForAcceptance = {
 /** Read the fields needed to act on a quote reaching Accepted (scalar-only, app-role safe). */
 export async function getQuoteForAcceptance(client: GenqlClient, id: string): Promise<QuoteForAcceptance | null> {
   const res = await client.query({
-    quote: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      status: true,
-      opportunityId: true,
-      grandTotal: { amountMicros: true, currencyCode: true },
+    quotes: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          status: true,
+          opportunityId: true,
+          grandTotal: { amountMicros: true, currencyCode: true },
+        },
+      },
     },
   });
-  const q = res?.quote;
+  const q = res?.quotes?.edges?.[0]?.node;
   if (!q?.id) return null;
   return {
     id: String(q.id),
@@ -245,15 +261,19 @@ export type QuoteForWhatsapp = {
 /** Read the fields the manual WhatsApp send needs (scalar-only, app-role safe). */
 export async function getQuoteForWhatsapp(client: GenqlClient, id: string): Promise<QuoteForWhatsapp | null> {
   const res = await client.query({
-    quote: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      sendOnWhatsapp: true,
-      opportunityId: true,
-      grandTotal: { amountMicros: true, currencyCode: true },
+    quotes: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          sendOnWhatsapp: true,
+          opportunityId: true,
+          grandTotal: { amountMicros: true, currencyCode: true },
+        },
+      },
     },
   });
-  const q = res?.quote;
+  const q = res?.quotes?.edges?.[0]?.node;
   if (!q?.id) return null;
   return {
     id: String(q.id),
@@ -286,19 +306,23 @@ export type QuoteForDocument = {
 /** Read a quote's header/total fields for the branded document (scalar-only). */
 export async function getQuoteForDocument(client: GenqlClient, id: string): Promise<QuoteForDocument | null> {
   const res = await client.query({
-    quote: {
-      __args: { filter: { id: { eq: id } } },
-      id: true,
-      name: true,
-      version: true,
-      status: true,
-      notes: true,
-      createdAt: true,
-      opportunityId: true,
-      grandTotal: { amountMicros: true, currencyCode: true },
+    quotes: {
+      __args: { filter: { id: { eq: id } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          version: true,
+          status: true,
+          notes: true,
+          createdAt: true,
+          opportunityId: true,
+          grandTotal: { amountMicros: true, currencyCode: true },
+        },
+      },
     },
   });
-  const q = res?.quote;
+  const q = res?.quotes?.edges?.[0]?.node;
   if (!q?.id) return null;
   return {
     id: String(q.id),
@@ -321,13 +345,18 @@ export type QuoteDocumentLink = {
 /** Current value of a quote's Document link field (primary URL only; app-role safe). */
 export async function getQuoteDocumentLinkUrl(client: GenqlClient, quoteId: string): Promise<string | null> {
   const res = await client.query({
-    quote: {
-      __args: { filter: { id: { eq: quoteId } } },
-      id: true,
-      document: { primaryLinkUrl: true },
+    quotes: {
+      __args: { filter: { id: { eq: quoteId } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          document: { primaryLinkUrl: true },
+        },
+      },
     },
   });
-  const url = (res?.quote?.document as { primaryLinkUrl?: string | null } | null)?.primaryLinkUrl;
+  const node = res?.quotes?.edges?.[0]?.node;
+  const url = (node?.document as { primaryLinkUrl?: string | null } | null)?.primaryLinkUrl;
   return url ? String(url) : null;
 }
 

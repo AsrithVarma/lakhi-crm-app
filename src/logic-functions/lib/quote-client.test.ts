@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { getActiveFlatCharge, getActivePricingRules } from './quote-client';
+import {
+  getActiveFlatCharge,
+  getActivePricingRules,
+  getOpportunityForQuote,
+  getQuoteForDocument,
+  getSiteVisit,
+} from './quote-client';
 import { NEUTRAL_PRICING_RULES } from './quote-pricing';
 
 const micros = (inr: number) => ({ amountMicros: inr * 1_000_000, currencyCode: 'INR' });
@@ -58,5 +64,90 @@ describe('getActiveFlatCharge', () => {
   it('picks the most recently created active record', async () => {
     const flat = await getActiveFlatCharge(clientWith([{ node: OLDER }, { node: NEWER }]));
     expect(flat).toEqual({ amount: 5000, label: 'Site & installation' });
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Single-record getters must be null-safe on a miss (not 500)                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Fake GenqlClient modelling Twenty's real resolver contract:
+ *  - the PLURAL resolver (quotes/opportunities/siteVisits) returns { edges } and
+ *    is EMPTY on a miss — never throws;
+ *  - the SINGULAR resolver (quote/opportunity/siteVisit) THROWS "Record not found"
+ *    on a miss, so a getter still using it surfaces a 500 instead of returning null.
+ * `store` maps a plural resolver key -> its records.
+ */
+function storeClient(store: Record<string, Array<Record<string, unknown>>>) {
+  const pluralOf: Record<string, string> = {
+    quote: 'quotes',
+    opportunity: 'opportunities',
+    siteVisit: 'siteVisits',
+  };
+  const client = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    query: async (req: Record<string, any>) => {
+      const key = Object.keys(req)[0];
+      const idEq = req[key]?.__args?.filter?.id?.eq;
+      if (key in store) {
+        const rows = store[key].filter((r) => idEq == null || r.id === idEq);
+        return { [key]: { edges: rows.map((node) => ({ node })) } };
+      }
+      if (key in pluralOf) {
+        const row = (store[pluralOf[key]] ?? []).find((r) => r.id === idEq);
+        if (!row) throw new Error('Record not found'); // Twenty's singular-resolver miss
+        return { [key]: row };
+      }
+      return {};
+    },
+    mutation: async () => ({}),
+  };
+  return client as unknown as Parameters<typeof getQuoteForDocument>[0];
+}
+
+const money = (inr: number) => ({ amountMicros: inr * 1_000_000, currencyCode: 'INR' });
+
+describe('single-record getters on a miss (null, never throw)', () => {
+  it('getQuoteForDocument returns null when the quote does not exist', async () => {
+    expect(await getQuoteForDocument(storeClient({ quotes: [] }), 'missing')).toBeNull();
+  });
+
+  it('getOpportunityForQuote returns null when the opportunity does not exist', async () => {
+    expect(await getOpportunityForQuote(storeClient({ opportunities: [] }), 'missing')).toBeNull();
+  });
+
+  it('getSiteVisit returns null when the site visit does not exist', async () => {
+    expect(await getSiteVisit(storeClient({ siteVisits: [] }), 'missing')).toBeNull();
+  });
+
+  it('getQuoteForDocument maps the header/total fields when the quote exists', async () => {
+    const q = await getQuoteForDocument(
+      storeClient({
+        quotes: [
+          {
+            id: 'q1',
+            name: 'Quote A',
+            version: 1,
+            status: 'DRAFT',
+            notes: null,
+            createdAt: '2026-06-01T00:00:00.000Z',
+            opportunityId: 'opp1',
+            grandTotal: money(123456),
+          },
+        ],
+      }),
+      'q1',
+    );
+    expect(q).toEqual({
+      id: 'q1',
+      name: 'Quote A',
+      version: 1,
+      status: 'DRAFT',
+      notes: null,
+      createdAt: '2026-06-01T00:00:00.000Z',
+      opportunityId: 'opp1',
+      grandTotalInr: 123456,
+    });
   });
 });

@@ -8,6 +8,10 @@ import {
 } from 'src/constants/m2-identifiers';
 import { QUOTE_LINE_ITEM_OBJECT_UID, QUOTE_OBJECT_UID } from 'src/constants/m2-quote-identifiers';
 import {
+  QUOTE_PRICING_SETTINGS_OBJECT_UID,
+  SCOPE_TEMPLATE_OBJECT_UID,
+} from 'src/constants/m2-pricing-identifiers';
+import {
   PROJECT_HEALTH_POLICY_OBJECT_UID,
   PROJECT_PLAN_PHASE_OBJECT_UID,
   PROJECT_PLAN_TEMPLATE_OBJECT_UID,
@@ -125,6 +129,21 @@ export default defineApplicationRole({
     },
     {
       objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // Phase 2 slice 1 — Quote Pricing Settings: read the active settings-driven
+    // pricing rules (loading/hardware/flat/round/min/tier) for the engine; seed
+    // the neutral defaults on install (update covers create).
+    {
+      objectUniversalIdentifier: QUOTE_PRICING_SETTINGS_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // Phase 2 slice 1 — Scope Template: read the active inclusions/exclusions for
+    // the quote document's scope block; seed the defaults on install.
+    {
+      objectUniversalIdentifier: SCOPE_TEMPLATE_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },
