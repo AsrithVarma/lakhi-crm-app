@@ -53,6 +53,21 @@ export const QUOTE_STATUS_OPTIONS: SelectOption[] = [
   { id: '7360da20-05b0-4960-a3c5-7ba3e6a1a5a0', value: QuoteStatus.REVISED, label: 'Revised', position: 5, color: 'purple' },
 ];
 
+export const QUOTE_SOURCE_FIELD_UID = '93da8b67-6cd2-4c5a-87bf-9b394f7454ea';
+export const QUOTE_PAYMENT_SPLIT_FIELD_UID = '1e8da3ab-08cb-427f-a556-698f2853442c';
+
+export enum QuoteSource {
+  SITE_VISIT = 'SITE_VISIT',
+  PACKAGE = 'PACKAGE',
+  MANUAL = 'MANUAL',
+}
+
+export const QUOTE_SOURCE_OPTIONS: SelectOption[] = [
+  { id: '765c54a6-c57a-4896-9778-e569d290e65d', value: QuoteSource.SITE_VISIT, label: 'Site visit', position: 0, color: 'green' },
+  { id: '170a21fa-5c48-4668-b3aa-dce514921789', value: QuoteSource.PACKAGE, label: 'Package', position: 1, color: 'purple' },
+  { id: '6c42a290-eb66-4f0c-9b4b-7bec64657249', value: QuoteSource.MANUAL, label: 'Manual', position: 2, color: 'gray' },
+];
+
 export const QUOTE_OPPORTUNITY_FIELD_UID = '211f7d11-ff4d-425b-b1fe-885b7f75a2c4';
 export const OPPORTUNITY_QUOTES_FIELD_UID = '29fc702d-51ca-4a0c-8298-622547ee2bd3';
 export const QUOTE_LINE_ITEMS_FIELD_UID = '911bb190-a446-41ce-bfec-3fd6ae987a9b';
