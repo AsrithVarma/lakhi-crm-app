@@ -43,12 +43,21 @@ export type FollowUpTask = { id: string; title: string | null; dueAt: string | n
 
 export type ComposedReport = { periodLabel: string; periodStart: string; summaryLine: string; body: string };
 
+/** Follow-up reporting window (days): a task overdue or due within this many
+ *  days is surfaced. Shared by the composer and the Task reader so the horizon
+ *  is defined once. */
+export const FOLLOWUP_WINDOW_DAYS = 7;
+
 export const PENDING_M3 = '_Receivables: **Pending M3** (finance automations on hold)._';
 export const PENDING_M3_REGISTERS = '_Sales & purchase registers, GST summary: **Pending M3** (finance automations on hold)._';
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const CLOSED_STAGES = new Set<string>([LakhiStage.WON, LakhiStage.EXECUTION, LakhiStage.HANDOVER, LakhiStage.LOST]);
 const LEAD_STAGES = new Set<string>([LakhiStage.NEW_LEAD, LakhiStage.COLD_CALL]);
+/** Active project stages (mirror M4's project-health sweep). Only these carry
+ *  meaningful health/daysDelayed; a LOST deal keeps stale values, so the
+ *  delayed/at-risk list is gated to these. */
+const PROJECT_STAGES = new Set<string>([LakhiStage.WON, LakhiStage.EXECUTION, LakhiStage.HANDOVER]);
 const GOAL_LABEL = new Map(GOAL_METRIC_OPTIONS.map((o) => [o.value, o.label]));
 /** The operational KPIs the monthly report shows, in order. Finance metrics are
  *  deliberately excluded — they render as the "Pending M3" registers stub, not
@@ -166,23 +175,27 @@ export function composeWeekly(
     ([stage, v]) => `  - ${STAGE_LABEL.get(stage) ?? stage}: ${v.count} · ${formatInr(v.sum)}`,
   );
 
-  // Delayed / at-risk
+  // Delayed / at-risk — only active-project-stage opps (a closed/LOST deal keeps
+  // stale M4 health fields and must not linger here).
   const delayed = opps.filter(
-    (o) => o.healthStatus === ProjectHealthStatus.AT_RISK || o.healthStatus === ProjectHealthStatus.DELAYED || (o.daysDelayed ?? 0) > 0,
+    (o) =>
+      o.lakhiStage != null &&
+      PROJECT_STAGES.has(o.lakhiStage) &&
+      (o.healthStatus === ProjectHealthStatus.AT_RISK || o.healthStatus === ProjectHealthStatus.DELAYED || (o.daysDelayed ?? 0) > 0),
   );
   const delayedLines = delayed.map(
     (o) => `- **${o.name ?? 'Unnamed project'}** — ${o.daysDelayed ?? 0} day(s) late (${HEALTH_LABEL.get(o.healthStatus ?? '') ?? o.healthStatus ?? 'unknown'})`,
   );
 
   // Follow-ups due: tasks overdue / due ≤7d, plus leads awaiting first call
-  const horizon = Date.parse(now) + 7 * 24 * 3600 * 1000;
+  const horizon = Date.parse(now) + FOLLOWUP_WINDOW_DAYS * 24 * 3600 * 1000;
   const dueTasks = tasks.filter((t) => t.dueAt != null && Date.parse(t.dueAt) <= horizon);
   const taskLines = dueTasks.map((t) => `- ${t.title ?? 'Task'} (due ${formatDate(t.dueAt)})`);
   const leads = opps.filter(
     (o) =>
       o.lakhiStage != null &&
       LEAD_STAGES.has(o.lakhiStage) &&
-      (o.callAttempts ?? null) === 0 &&
+      (o.callAttempts ?? 0) === 0 &&
       o.firstCallDueAt != null &&
       Date.parse(o.firstCallDueAt) < Date.parse(now),
   );

@@ -8,6 +8,7 @@ import {
   composeMonthly,
   composeWeekly,
   elapsedFraction,
+  FOLLOWUP_WINDOW_DAYS,
   previousMonthAnchor,
   type ReportGoal,
   type ReportOpp,
@@ -101,6 +102,35 @@ describe('composeWeekly', () => {
     const empty = composeWeekly({ goals: [], opps: [], quotes: [], tasks: [] }, now);
     expect(empty.body).toContain('Pipeline');
     expect(empty.body).toMatch(/None/);
+  });
+
+  // Finding #2: closed (LOST) opps keep stale M4 health fields; they must not
+  // linger in the weekly delayed/at-risk list. Gate to active project stages.
+  it('excludes closed (LOST) opps with stale health fields from delayed/at-risk', () => {
+    const lost = mkOpp({ id: 'lost', name: 'ZZ Lost Deal', lakhiStage: LakhiStage.LOST, healthStatus: ProjectHealthStatus.DELAYED, daysDelayed: 9 });
+    const exec = mkOpp({ id: 'exec', name: 'Active Exec', lakhiStage: LakhiStage.EXECUTION, healthStatus: ProjectHealthStatus.AT_RISK, daysDelayed: 2 });
+    const r = composeWeekly({ goals: [], opps: [lost, exec], quotes: [], tasks: [] }, now);
+    expect(r.body).toContain('Active Exec');
+    expect(r.body).not.toContain('ZZ Lost Deal');
+  });
+
+  // Finding #4: a never-called lead whose callAttempts is null (not 0) is still
+  // awaiting its first call.
+  it('counts a never-called lead with null callAttempts as awaiting first call', () => {
+    const lead = mkOpp({ id: 'nl', name: 'ZZ Null Attempts Lead', lakhiStage: LakhiStage.NEW_LEAD, callAttempts: null, firstCallDueAt: '2026-12-20T00:00:00.000Z' });
+    const r = composeWeekly({ goals: [], opps: [lead], quotes: [], tasks: [] }, now);
+    expect(r.body).toContain('ZZ Null Attempts Lead');
+  });
+
+  // Finding #3: the follow-up horizon is one shared constant; a task beyond it
+  // is excluded.
+  it('uses the shared FOLLOWUP_WINDOW_DAYS horizon for follow-up tasks', () => {
+    expect(FOLLOWUP_WINDOW_DAYS).toBe(7);
+    const near = { id: 'tn', title: 'ZZ Due Soon', dueAt: '2027-01-02T00:00:00.000Z' }; // ~3 days
+    const far = { id: 'tf', title: 'ZZ Due Far', dueAt: '2027-01-20T00:00:00.000Z' }; // ~21 days
+    const r = composeWeekly({ goals: [], opps: [], quotes: [], tasks: [near, far] }, now);
+    expect(r.body).toContain('ZZ Due Soon');
+    expect(r.body).not.toContain('ZZ Due Far');
   });
 });
 

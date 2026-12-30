@@ -10,7 +10,7 @@
 import type { ReportKind } from 'src/constants/m5-report-identifiers';
 import { moneyToInr } from 'src/logic-functions/lib/quote-client';
 import { pageAll } from 'src/logic-functions/lib/kpi-client';
-import type { FollowUpTask, ReportGoal, ReportOpp } from 'src/logic-functions/lib/report-compose';
+import { FOLLOWUP_WINDOW_DAYS, type FollowUpTask, type ReportGoal, type ReportOpp } from 'src/logic-functions/lib/report-compose';
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
 
 type GenqlClient = ReturnType<typeof appClient>;
@@ -76,7 +76,7 @@ export async function getGoalsForReport(client: GenqlClient): Promise<ReportGoal
 
 /** Open standard Tasks due on or before now+7d (overdue included). */
 export async function getFollowUpTasks(client: GenqlClient, now: string): Promise<FollowUpTask[]> {
-  const horizon = Date.parse(now) + 7 * 24 * 3600 * 1000;
+  const horizon = Date.parse(now) + FOLLOWUP_WINDOW_DAYS * 24 * 3600 * 1000;
   const nodes = await pageAll(client, 'tasks', {
     id: true,
     title: true,
