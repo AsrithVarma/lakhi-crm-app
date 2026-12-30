@@ -10,10 +10,11 @@
  * Everything priced is DATA: rates come from Rate Card records at the
  * opportunity's finish tier; no amount is hard-coded.
  *
- * A package-generated DRAFT is provisional: the measured draft supersedes it
- * (marked Revised). Idempotent: if the opportunity has any other quote, the
- * function no-ops, so the extra "updated" events (and re-completing a visit)
- * never duplicate it.
+ * A package-generated DRAFT is provisional: it is superseded (marked Revised),
+ * only after the measured draft and its lines exist, so a failed run can simply
+ * be retried. Idempotent: if the opportunity has any real quote, nothing is
+ * created (lingering provisional drafts are still retired), so the extra
+ * "updated" events (and re-completing a visit) never duplicate it.
  * Runs with the application role (see src/default-role.ts).
  */
 
@@ -77,10 +78,16 @@ export default defineLogicFunction({
         return { skipped: 'site visit has no opportunity' };
       }
 
-      // Idempotent: only provisional package drafts may be replaced.
+      // Idempotent: any real quote blocks a new draft.
       const existing = await listQuotesForOpportunity(client, visit.opportunityId);
       const decision = classifyAutoDraft(existing);
-      if (decision.action === 'skip') {
+      const retireProvisionalDrafts = async () => {
+        for (const id of decision.supersede) {
+          await updateQuoteStatus(client, id, QuoteStatus.REVISED);
+        }
+      };
+      if (!decision.create) {
+        await retireProvisionalDrafts();
         return { skipped: 'opportunity already has a non-provisional quote' };
       }
 
@@ -99,10 +106,6 @@ export default defineLogicFunction({
       const rules = await getActivePricingRules(client);
       const rateCard = buildRateSet(rateEntries, opp?.finishTier ?? null, rules.tierMultipliers);
       const draft = buildQuoteDraft({ measurements, rateCard, rules });
-
-      for (const id of decision.supersede) {
-        await updateQuoteStatus(client, id, QuoteStatus.REVISED);
-      }
 
       const quoteName = opp?.name ? `${opp.name} — draft quote` : 'Draft quote';
       const quoteId = await createQuote(client, {
@@ -149,6 +152,9 @@ export default defineLogicFunction({
         const id = await createQuoteLineItem(client, data);
         if (id) created += 1;
       }
+
+      // Last: until the measured draft exists, the package draft must stay live.
+      await retireProvisionalDrafts();
 
       return {
         siteVisitId,
