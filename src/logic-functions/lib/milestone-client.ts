@@ -103,17 +103,20 @@ export type ResolvedMilestoneTemplate = {
   lines: MilestoneTemplateLineInput[];
 };
 
-async function findActiveTemplateIdByType(client: GenqlClient, projectType: string): Promise<string | null> {
+async function findActiveTemplateIdsByType(client: GenqlClient, projectType: string): Promise<string[]> {
   const res = await client.query({
     milestoneTemplates: {
-      __args: { filter: { isActive: { eq: true }, projectType: { eq: projectType } }, first: 1 },
+      __args: { filter: { isActive: { eq: true }, projectType: { eq: projectType } }, first: 20 },
       edges: { node: { id: true } },
     },
   });
-  return res?.milestoneTemplates?.edges?.[0]?.node?.id ?? null;
+  return (res?.milestoneTemplates?.edges ?? [])
+    .map((e: any) => e?.node?.id)
+    .filter(Boolean)
+    .map(String);
 }
 
-async function findAnyActiveTemplateId(client: GenqlClient): Promise<string | null> {
+async function findDefaultTemplateIds(client: GenqlClient): Promise<string[]> {
   const res = await client.query({
     milestoneTemplates: {
       __args: { filter: { isActive: { eq: true } }, first: 20 },
@@ -121,9 +124,10 @@ async function findAnyActiveTemplateId(client: GenqlClient): Promise<string | nu
     },
   });
   const nodes = (res?.milestoneTemplates?.edges ?? []).map((e: any) => e?.node).filter(Boolean);
-  // Prefer the full-home schedule as the default; else the first active one.
-  const fullHome = nodes.find((n: any) => n.projectType === PackageProjectType.FULL_HOME_INTERIOR);
-  return (fullHome ?? nodes[0])?.id ?? null;
+  // Prefer the full-home schedule as the default, then any other active template.
+  const fullHome = nodes.filter((n: any) => n.projectType === PackageProjectType.FULL_HOME_INTERIOR);
+  const others = nodes.filter((n: any) => n.projectType !== PackageProjectType.FULL_HOME_INTERIOR);
+  return [...fullHome, ...others].map((n: any) => String(n.id));
 }
 
 /** Fetch a template's lines by FK filter (no relation traversal). */
@@ -151,13 +155,30 @@ async function getLinesForTemplate(
 /**
  * Resolve the milestone template for a project: an active template matching the
  * project type, else the active full-home default (else any active template).
+ *
+ * Returns the first candidate that actually has lines, so an empty active
+ * template (e.g. a half-set-up one) never shadows a populated schedule and
+ * never yields a zero-milestone "success". Null when no active template has
+ * any lines — the caller then warns and skips.
  */
 export async function resolveMilestoneTemplate(
   client: GenqlClient,
   opts: { projectType: string | null },
 ): Promise<ResolvedMilestoneTemplate | null> {
-  const byType = opts.projectType ? await findActiveTemplateIdByType(client, opts.projectType) : null;
-  const id = byType ?? (await findAnyActiveTemplateId(client));
-  if (!id) return null;
-  return { id, lines: await getLinesForTemplate(client, id) };
+  const seen = new Set<string>();
+  const firstPopulated = async (ids: string[]): Promise<ResolvedMilestoneTemplate | null> => {
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const lines = await getLinesForTemplate(client, id);
+      if (lines.length > 0) return { id, lines };
+    }
+    return null;
+  };
+
+  const byType = opts.projectType ? await findActiveTemplateIdsByType(client, opts.projectType) : [];
+  const fromType = await firstPopulated(byType);
+  if (fromType) return fromType;
+
+  return await firstPopulated(await findDefaultTemplateIds(client));
 }
