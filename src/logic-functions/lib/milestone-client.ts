@@ -64,15 +64,21 @@ export async function countPaymentMilestones(client: GenqlClient, opportunityId:
   return res?.paymentMilestones?.edges?.length ?? 0;
 }
 
-export async function createPaymentMilestone(
+/**
+ * Create the whole schedule in one batch mutation, so it is all-or-nothing: a
+ * partial schedule would be skipped by the count guard on retry. Returns the
+ * number created.
+ */
+export async function createPaymentMilestones(
   client: GenqlClient,
   opportunityId: string,
-  m: ComposedMilestone,
-): Promise<string | null> {
+  milestones: ComposedMilestone[],
+): Promise<number> {
+  if (milestones.length === 0) return 0;
   const res = await client.mutation({
-    createPaymentMilestone: {
+    createPaymentMilestones: {
       __args: {
-        data: {
+        data: milestones.map((m) => ({
           name: m.name,
           percentage: m.percentage,
           amount: inrToMoney(m.amountInr),
@@ -80,12 +86,12 @@ export async function createPaymentMilestone(
           status: m.status,
           sequence: m.sequence,
           opportunityId,
-        },
+        })),
       },
       id: true,
     },
   });
-  return res?.createPaymentMilestone?.id ?? null;
+  return res?.createPaymentMilestones?.length ?? 0;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -19,7 +19,7 @@ import {
 import { CREATE_MILESTONES_ON_WON_LOGIC_FUNCTION_UID } from 'src/constants/m4-automation-identifiers';
 import {
   countPaymentMilestones,
-  createPaymentMilestone,
+  createPaymentMilestones,
   getOpportunityForMilestones,
   resolveMilestoneTemplate,
 } from 'src/logic-functions/lib/milestone-client';
@@ -94,11 +94,7 @@ export default defineLogicFunction({
       }
 
       const milestones = composeMilestones(template.lines, opp.wonValueInr!);
-      let created = 0;
-      for (const milestone of milestones) {
-        const id = await createPaymentMilestone(client, opportunityId, milestone);
-        if (id) created += 1;
-      }
+      const created = await createPaymentMilestones(client, opportunityId, milestones);
 
       return { opportunityId, templateId: template.id, created };
     } catch (err) {
