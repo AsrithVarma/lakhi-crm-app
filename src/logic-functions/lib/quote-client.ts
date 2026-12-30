@@ -11,6 +11,8 @@
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
 import { NEUTRAL_PRICING_RULES, type PricingRules } from 'src/logic-functions/lib/quote-pricing';
+import type { QuoteRow } from 'src/logic-functions/lib/quote-source';
+import type { QuoteSource } from 'src/constants/m2-quote-identifiers';
 
 type GenqlClient = ReturnType<typeof appClient>;
 
@@ -205,7 +207,31 @@ export async function countQuotesForOpportunity(client: GenqlClient, opportunity
   return res?.quotes?.edges?.length ?? 0;
 }
 
-export async function createQuote(client: GenqlClient, data: Record<string, unknown>): Promise<string | null> {
+/** Status + source of the quotes on an opportunity (scalar-only, app-role safe). */
+export async function listQuotesForOpportunity(client: GenqlClient, opportunityId: string): Promise<QuoteRow[]> {
+  const res = await client.query({
+    quotes: {
+      __args: { filter: { opportunityId: { eq: opportunityId } }, first: 200 },
+      edges: { node: { id: true, status: true, source: true } },
+    },
+  });
+  const edges = res?.quotes?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({ id: String(n.id), status: n.status ?? null, source: n.source ?? null }));
+}
+
+/** Move a quote to another status (used to retire a superseded provisional draft). */
+export async function updateQuoteStatus(client: GenqlClient, quoteId: string, status: string): Promise<void> {
+  await client.mutation({ updateQuote: { __args: { id: quoteId, data: { status } }, id: true } });
+}
+
+/** `source` is optional: when omitted the Quote object's default (Manual) applies. */
+export async function createQuote(
+  client: GenqlClient,
+  data: Record<string, unknown> & { source?: QuoteSource },
+): Promise<string | null> {
   const res = await client.mutation({ createQuote: { __args: { data }, id: true } });
   return res?.createQuote?.id ?? null;
 }

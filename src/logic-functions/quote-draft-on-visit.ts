@@ -10,8 +10,10 @@
  * Everything priced is DATA: rates come from Rate Card records at the
  * opportunity's finish tier; no amount is hard-coded.
  *
- * Idempotent: if the opportunity already has any quote, the function no-ops, so
- * the extra "updated" events (and re-completing a visit) never duplicate it.
+ * A package-generated DRAFT is provisional: the measured draft supersedes it
+ * (marked Revised). Idempotent: if the opportunity has any other quote, the
+ * function no-ops, so the extra "updated" events (and re-completing a visit)
+ * never duplicate it.
  * Runs with the application role (see src/default-role.ts).
  */
 
@@ -21,11 +23,11 @@ import type { DatabaseEventPayload, ObjectRecordUpdateEvent } from 'twenty-sdk/l
 import { SITE_VISIT_OBJECT_UID, SiteVisitStatus } from 'src/constants/m2-identifiers';
 import {
   QUOTE_DRAFT_ON_VISIT_LOGIC_FUNCTION_UID,
+  QuoteSource,
   QuoteStatus,
 } from 'src/constants/m2-quote-identifiers';
 import { buildQuoteDraft, buildRateSet } from 'src/logic-functions/lib/quote-draft';
 import {
-  countQuotesForOpportunity,
   createQuote,
   createQuoteLineItem,
   getActivePricingRules,
@@ -34,7 +36,10 @@ import {
   getOpportunityForQuote,
   getSiteVisit,
   inrToMoney,
+  listQuotesForOpportunity,
+  updateQuoteStatus,
 } from 'src/logic-functions/lib/quote-client';
+import { classifyAutoDraft } from 'src/logic-functions/lib/quote-source';
 import { appClient } from 'src/logic-functions/lib/twenty-client';
 
 type SiteVisitUpdated = { id?: string; status?: string | null };
@@ -72,10 +77,11 @@ export default defineLogicFunction({
         return { skipped: 'site visit has no opportunity' };
       }
 
-      // Idempotent: a quote already exists for this opportunity.
-      const existing = await countQuotesForOpportunity(client, visit.opportunityId);
-      if (existing > 0) {
-        return { skipped: 'opportunity already has a quote' };
+      // Idempotent: only provisional package drafts may be replaced.
+      const existing = await listQuotesForOpportunity(client, visit.opportunityId);
+      const decision = classifyAutoDraft(existing);
+      if (decision.action === 'skip') {
+        return { skipped: 'opportunity already has a non-provisional quote' };
       }
 
       const measurements = await getMeasurementsForVisit(client, siteVisitId);
@@ -94,11 +100,16 @@ export default defineLogicFunction({
       const rateCard = buildRateSet(rateEntries, opp?.finishTier ?? null, rules.tierMultipliers);
       const draft = buildQuoteDraft({ measurements, rateCard, rules });
 
+      for (const id of decision.supersede) {
+        await updateQuoteStatus(client, id, QuoteStatus.REVISED);
+      }
+
       const quoteName = opp?.name ? `${opp.name} — draft quote` : 'Draft quote';
       const quoteId = await createQuote(client, {
         name: quoteName,
         version: 1,
         status: QuoteStatus.DRAFT,
+        source: QuoteSource.SITE_VISIT,
         opportunityId: visit.opportunityId,
         subtotal: inrToMoney(draft.lineSum), // sum of priced lines, pre-GST (GST at invoicing, M3)
         taxTotal: inrToMoney(0),
