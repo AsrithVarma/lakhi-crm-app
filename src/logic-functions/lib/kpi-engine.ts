@@ -7,6 +7,9 @@
  * (Z) ISO strings — the UTC instant of the IST wall-clock boundary. No I/O.
  */
 
+import { LakhiStage } from 'src/constants/m1-identifiers';
+import { GoalMetric, KpiMetric, MetricUnit } from 'src/constants/m5-identifiers';
+
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
 const MONTHS = [
@@ -92,4 +95,111 @@ export function inPeriod(iso: string | null, p: Period): boolean {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return false;
   return ms >= Date.parse(p.start) && ms < Date.parse(p.end);
+}
+
+/* ----------------------------------------------------------------------------
+ * KPI computation (pure)
+ * -------------------------------------------------------------------------- */
+
+/** A metric key is either a KPI Snapshot metric or a Goal metric. */
+export type MetricKey = KpiMetric | GoalMetric;
+
+/** Scalar fields of an Opportunity the engine needs (money already in INR). */
+export type OppRow = {
+  id: string;
+  lakhiStage: string | null;
+  wonValueInr: number | null;
+  quotedValueInr: number | null;
+  createdAt: string | null;
+  wonAt: string | null;
+  plannedHandoverDate: string | null;
+  daysDelayed: number | null;
+  percentComplete: number | null;
+};
+
+/** Scalar fields of a Quote the engine needs. */
+export type QuoteRow = {
+  id: string;
+  opportunityId: string | null;
+  createdAt: string | null;
+};
+
+export type KpiResult = { metric: MetricKey; unit: MetricUnit; value: number | null };
+
+/** Stages that are no longer open pipeline. */
+const CLOSED_STAGES = new Set<string>([
+  LakhiStage.WON,
+  LakhiStage.EXECUTION,
+  LakhiStage.HANDOVER,
+  LakhiStage.LOST,
+]);
+
+const roundInr = (n: number): number => Math.round(n);
+const roundPct = (n: number): number => Math.round(n * 10) / 10;
+
+/**
+ * Compute every currently-available KPI for `period`. Revenue/wins window by
+ * `wonAt`, leads by `createdAt`, pipeline is point-in-time over open opps.
+ * M3 finance metrics (revenue collected, overdue receivables, gross margin %)
+ * return `null`. Results are keyed by MetricKey so both the KPI-snapshot writer
+ * (KpiMetric keys) and the goal-actual writer (GoalMetric keys) can read them.
+ */
+export function computeKpis(
+  input: { opps: OppRow[]; quotes: QuoteRow[]; now: string },
+  period: Period,
+): KpiResult[] {
+  const { opps, quotes } = input;
+
+  const wonInPeriod = opps.filter((o) => inPeriod(o.wonAt, period));
+  const revenueBooked = roundInr(wonInPeriod.reduce((s, o) => s + (o.wonValueInr ?? 0), 0));
+  const projectsWon = wonInPeriod.length;
+  const avgDeal = projectsWon > 0 ? roundInr(revenueBooked / projectsWon) : 0;
+
+  const leads = opps.filter((o) => inPeriod(o.createdAt, period)).length;
+  const leadToWon = leads > 0 ? roundPct((projectsWon / leads) * 100) : 0;
+
+  const pipeline = roundInr(
+    opps
+      .filter((o) => o.lakhiStage != null && !CLOSED_STAGES.has(o.lakhiStage))
+      .reduce((s, o) => s + (o.quotedValueInr ?? 0), 0),
+  );
+
+  const quotedOpps = new Set(
+    quotes
+      .filter((q) => q.opportunityId != null && inPeriod(q.createdAt, period))
+      .map((q) => q.opportunityId as string),
+  );
+  const quoteToWin =
+    quotedOpps.size > 0 ? roundPct((projectsWon / quotedOpps.size) * 100) : null;
+
+  const dueHandovers = opps.filter(
+    (o) =>
+      inPeriod(o.plannedHandoverDate, period) &&
+      (o.lakhiStage === LakhiStage.HANDOVER || o.percentComplete === 100),
+  );
+  const onTimeHandover =
+    dueHandovers.length > 0
+      ? roundPct(
+          (dueHandovers.filter((o) => o.daysDelayed != null && o.daysDelayed <= 0).length /
+            dueHandovers.length) *
+            100,
+        )
+      : null;
+
+  return [
+    { metric: KpiMetric.REVENUE_BOOKED, unit: MetricUnit.INR, value: revenueBooked },
+    { metric: GoalMetric.PROJECTS_WON, unit: MetricUnit.COUNT, value: projectsWon },
+    { metric: KpiMetric.AVG_DEAL_SIZE, unit: MetricUnit.INR, value: avgDeal },
+    { metric: KpiMetric.LEADS, unit: MetricUnit.COUNT, value: leads },
+    { metric: KpiMetric.LEAD_TO_WON_PCT, unit: MetricUnit.PERCENT, value: leadToWon },
+    { metric: KpiMetric.PIPELINE_VALUE, unit: MetricUnit.INR, value: pipeline },
+    { metric: KpiMetric.QUOTE_TO_WIN_PCT, unit: MetricUnit.PERCENT, value: quoteToWin },
+    { metric: KpiMetric.ON_TIME_HANDOVER_PCT, unit: MetricUnit.PERCENT, value: onTimeHandover },
+    // Goal-only key mirrors the on-time handover percentage.
+    { metric: GoalMetric.ON_TIME_HANDOVERS, unit: MetricUnit.PERCENT, value: onTimeHandover },
+    // Deferred to M3 — left null, never zeroed.
+    { metric: KpiMetric.REVENUE_COLLECTED, unit: MetricUnit.INR, value: null },
+    { metric: KpiMetric.OVERDUE_RECEIVABLES, unit: MetricUnit.INR, value: null },
+    { metric: KpiMetric.GROSS_MARGIN_PCT, unit: MetricUnit.PERCENT, value: null },
+  ];
 }
