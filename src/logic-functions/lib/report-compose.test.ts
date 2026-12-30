@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import { LakhiStage } from 'src/constants/m1-identifiers';
+import { ProjectHealthStatus } from 'src/constants/m4-identifiers';
+import { GoalMetric, GoalPeriod, MetricUnit } from 'src/constants/m5-identifiers';
+import { fyPeriod } from 'src/logic-functions/lib/kpi-engine';
+import {
+  composeWeekly,
+  elapsedFraction,
+  type ReportGoal,
+  type ReportOpp,
+  reportEnabled,
+} from 'src/logic-functions/lib/report-compose';
+
+function mkOpp(p: Partial<ReportOpp>): ReportOpp {
+  return {
+    id: p.id ?? 'x',
+    lakhiStage: p.lakhiStage ?? null,
+    wonValueInr: p.wonValueInr ?? null,
+    quotedValueInr: p.quotedValueInr ?? null,
+    createdAt: p.createdAt ?? null,
+    wonAt: p.wonAt ?? null,
+    plannedHandoverDate: p.plannedHandoverDate ?? null,
+    daysDelayed: p.daysDelayed ?? null,
+    percentComplete: p.percentComplete ?? null,
+    name: p.name ?? null,
+    healthStatus: p.healthStatus ?? null,
+    callAttempts: p.callAttempts ?? null,
+    firstCallDueAt: p.firstCallDueAt ?? null,
+  };
+}
+
+describe('reportEnabled', () => {
+  it('defaults on when no schedule record exists', () => {
+    expect(reportEnabled(null)).toBe(true);
+  });
+  it('off only when the record says enabled=false', () => {
+    expect(reportEnabled({ enabled: false })).toBe(false);
+    expect(reportEnabled({ enabled: true })).toBe(true);
+    expect(reportEnabled({ enabled: null })).toBe(true);
+  });
+});
+
+describe('elapsedFraction', () => {
+  const fy = fyPeriod('2026-06-01T00:00:00.000Z'); // FY 2026-27: Apr 1 2026 → Apr 1 2027
+  it('≈0.5 near the midpoint', () => {
+    const f = elapsedFraction(fy, '2026-10-01T06:30:00.000Z'); // ~183/365
+    expect(f).toBeGreaterThan(0.48);
+    expect(f).toBeLessThan(0.52);
+  });
+  it('clamps to [0,1] outside the period', () => {
+    expect(elapsedFraction(fy, '2025-01-01T00:00:00.000Z')).toBe(0);
+    expect(elapsedFraction(fy, '2030-01-01T00:00:00.000Z')).toBe(1);
+  });
+});
+
+describe('composeWeekly', () => {
+  const now = '2026-12-30T06:00:00.000Z'; // Wed 30 Dec 2026, FY 2026-27 Q3
+  const goals: ReportGoal[] = [
+    { metric: GoalMetric.REVENUE_BOOKED, period: GoalPeriod.ANNUAL, financialYear: '2026-27', unit: MetricUnit.INR, targetValue: 12000000, actualValue: 3000000 },
+    { metric: GoalMetric.PROJECTS_WON, period: GoalPeriod.Q3, financialYear: '2026-27', unit: MetricUnit.COUNT, targetValue: 20, actualValue: 8 },
+    { metric: GoalMetric.ON_TIME_HANDOVERS, period: GoalPeriod.Q3, financialYear: '2026-27', unit: MetricUnit.PERCENT, targetValue: 90, actualValue: 75 },
+  ];
+  const opps: ReportOpp[] = [
+    mkOpp({ id: 'c', lakhiStage: LakhiStage.QUOTE_SENT, quotedValueInr: 300000 }),
+    mkOpp({ id: 'd', lakhiStage: LakhiStage.QUOTE_SENT, quotedValueInr: 500000 }),
+    mkOpp({ id: 'e', lakhiStage: LakhiStage.NEW_LEAD, callAttempts: 0, firstCallDueAt: '2026-12-20T00:00:00.000Z' }),
+    mkOpp({ id: 'g', lakhiStage: LakhiStage.EXECUTION, healthStatus: ProjectHealthStatus.AT_RISK, daysDelayed: 5, name: 'Flat 4B' }),
+  ];
+  const tasks = [
+    { id: 't1', title: 'Call client', dueAt: '2026-12-25T00:00:00.000Z' }, // overdue
+    { id: 't2', title: 'Site visit', dueAt: '2027-01-01T00:00:00.000Z' }, // due in 2 days
+  ];
+
+  const r = composeWeekly({ goals, opps, quotes: [], tasks }, now);
+
+  it('labels the report by its week', () => {
+    expect(r.periodLabel).toBe('Week of 28 Dec 2026');
+    expect(r.periodStart).toBe('2026-12-27T18:30:00.000Z');
+  });
+  it('renders the pipeline total with Indian INR grouping', () => {
+    expect(r.body).toContain('Pipeline');
+    expect(r.body).toContain('₹8,00,000'); // 300000 + 500000
+  });
+  it('lists delayed/at-risk projects by name', () => {
+    expect(r.body).toContain('Flat 4B');
+  });
+  it('shows a rate goal as target+actual with NO pro-rated expected', () => {
+    expect(r.body).toMatch(/On-time handovers.*90.*75/);
+    expect(r.body).not.toMatch(/expected.*22\.5/i);
+  });
+  it('includes cumulative goals and follow-up tasks, and stubs receivables', () => {
+    expect(r.body).toContain('Revenue booked');
+    expect(r.body).toContain('Call client');
+    expect(r.body).toContain('Pending M3');
+  });
+
+  it('empty inputs render "None" sections without throwing', () => {
+    const empty = composeWeekly({ goals: [], opps: [], quotes: [], tasks: [] }, now);
+    expect(empty.body).toContain('Pipeline');
+    expect(empty.body).toMatch(/None/);
+  });
+});
