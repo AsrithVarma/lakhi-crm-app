@@ -28,12 +28,17 @@ describe('buildReferenceRateCardItems', () => {
     const kitchenPremium = items.find(
       (i) => i.category === RateCategory.MODULAR_KITCHEN && i.tier === RateTier.PREMIUM,
     );
-    expect(kitchenPremium?.sellRateInr).toBe(1650);
+    expect(kitchenPremium?.sellRateInr).toBe(1750);
     expect(kitchenPremium?.name).toBe('Modular kitchen — Premium');
 
     const wardrobeLuxury = items.find(
       (i) => i.category === RateCategory.WARDROBE && i.tier === RateTier.LUXURY,
     );
-    expect(wardrobeLuxury?.sellRateInr).toBe(1850);
+    expect(wardrobeLuxury?.sellRateInr).toBe(1750);
+
+    const falseCeilingStandard = items.find(
+      (i) => i.category === RateCategory.FALSE_CEILING && i.tier === RateTier.STANDARD,
+    );
+    expect(falseCeilingStandard?.sellRateInr).toBe(60);
   });
 });

@@ -3,14 +3,19 @@
  *
  * The Rate Card is DATA, not code: the pricing engine reads whatever Rate Card
  * Item records exist at run time. These are only the *starting* rates, lifted
- * from the real Lakhi quotations (docs/m2-quote-format.md §2), seeded once when
+ * from the real Lakhi quotations (docs/pricing/rate-card-and-rules-from-drive.md),
+ * seeded once when
  * the Rate Card is empty so the pipeline can price out of the box. Because real
  * rates differ per project and drift over time, nothing here is authoritative:
  * after seeding they are plain records the Owner/Admin add to, edit, re-tier or
  * deactivate in-app, and re-installing never overwrites them (seed-only-if-empty).
  * To revise the shipped defaults themselves, edit this one table.
  *
- * Tiers follow the §2 columns: Low -> Standard, Mid -> Premium, High -> Luxury.
+ * Tiers map the observed carcass bands to 3: Standard 1550, Premium 1650,
+ * Luxury 1750 (the ~1450 economy-villa band sits just below Standard). Kitchen
+ * runs +100 (base unit is 1850-1950 in quotes); false-ceiling Standard is the
+ * 60/sqft seen explicitly at Bhanu. Figures OBSERVED from past quotes, not owner-
+ * confirmed — editable in-app.
  * All rates are INR per sq ft (the woodwork/services pricing basis); lump-sum and
  * as-per-design items (loose furniture, flooring as-per-actuals, headboards, …)
  * are intentionally NOT seeded — the draft engine carries those as "as per
@@ -42,17 +47,17 @@ export const REFERENCE_RATES_PER_SQFT: {
   premium: number;
   luxury: number;
 }[] = [
-  { category: RateCategory.WARDROBE, standard: 1450, premium: 1550, luxury: 1850 },
-  { category: RateCategory.MODULAR_KITCHEN, standard: 1450, premium: 1650, luxury: 1850 },
-  { category: RateCategory.TV_UNIT, standard: 1450, premium: 1550, luxury: 1850 },
-  { category: RateCategory.POOJA_UNIT, standard: 1450, premium: 1550, luxury: 1850 },
-  { category: RateCategory.WALL_PANELING, standard: 950, premium: 1050, luxury: 1150 },
-  { category: RateCategory.FALSE_CEILING, standard: 65, premium: 65, luxury: 75 },
+  { category: RateCategory.WARDROBE, standard: 1550, premium: 1650, luxury: 1750 },
+  { category: RateCategory.MODULAR_KITCHEN, standard: 1650, premium: 1750, luxury: 1850 },
+  { category: RateCategory.TV_UNIT, standard: 1550, premium: 1650, luxury: 1750 },
+  { category: RateCategory.POOJA_UNIT, standard: 1550, premium: 1650, luxury: 1750 },
+  { category: RateCategory.WALL_PANELING, standard: 1050, premium: 1150, luxury: 1250 },
+  { category: RateCategory.FALSE_CEILING, standard: 60, premium: 65, luxury: 75 },
   { category: RateCategory.PAINTING, standard: 25, premium: 30, luxury: 35 },
 ];
 
 export const RATE_CARD_SEED_NOTE =
-  'Working default from reference quotations (docs/m2-quote-format.md §2). ' +
+  'Working default from past Lakhi quotations (docs/pricing/rate-card-and-rules-from-drive.md). ' +
   'Rates vary per project — edit/confirm with the owner before use; ' +
   'GST% and SAC/HSN are confirmed under M3.';
 
