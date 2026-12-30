@@ -328,6 +328,7 @@ export type QuoteForDocument = {
   createdAt: string | null;
   opportunityId: string | null;
   grandTotalInr: number | null;
+  paymentSplit?: string;
 };
 
 /** Read a quote's header/total fields for the branded document (scalar-only). */
@@ -345,6 +346,7 @@ export async function getQuoteForDocument(client: GenqlClient, id: string): Prom
           createdAt: true,
           opportunityId: true,
           grandTotal: { amountMicros: true, currencyCode: true },
+          paymentSplit: true,
         },
       },
     },
@@ -360,6 +362,7 @@ export async function getQuoteForDocument(client: GenqlClient, id: string): Prom
     createdAt: q.createdAt ?? null,
     opportunityId: q.opportunityId ?? null,
     grandTotalInr: moneyToInr(q.grandTotal),
+    paymentSplit: q.paymentSplit ?? undefined,
   };
 }
 

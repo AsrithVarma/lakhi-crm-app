@@ -150,4 +150,12 @@ describe('single-record getters on a miss (null, never throw)', () => {
       grandTotalInr: 123456,
     });
   });
+
+  it("getQuoteForDocument returns the quote's stored payment split", async () => {
+    const q = await getQuoteForDocument(
+      storeClient({ quotes: [{ id: 'q2', paymentSplit: '50/50' }] }),
+      'q2',
+    );
+    expect(q?.paymentSplit).toBe('50/50');
+  });
 });
