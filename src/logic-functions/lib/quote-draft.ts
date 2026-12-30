@@ -75,7 +75,7 @@ const MEASUREMENT_TO_RATE_CATEGORY: Record<string, string> = {
 };
 
 /** Categories that belong in the trailing services ("K") bucket, not a woodwork room. */
-export const SERVICE_CATEGORIES = new Set<string>([
+const SERVICE_CATEGORIES = new Set<string>([
   RateCategory.FALSE_CEILING,
   RateCategory.PAINTING,
   RateCategory.FLOORING,

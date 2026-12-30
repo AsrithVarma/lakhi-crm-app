@@ -16,6 +16,7 @@ export interface GenerateInputs {
 export type GenerateInputsResult = { ok: true; inputs: GenerateInputs } | { ok: false; error: string };
 
 export const MISSING_IDS_ERROR = 'opportunityId and packageId are required';
+export const NO_LINES_ERROR = 'package has no lines';
 
 const asRecord = (body: unknown): Record<string, unknown> =>
   typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
@@ -37,6 +38,7 @@ const isRateTier = (value: unknown): value is RateTier =>
 export function resolveGenerateInputs(
   body: unknown,
   pkg: PackageLike & { tier: string | null },
+  lineCount: number,
 ): GenerateInputsResult {
   const ids = parseGenerateIds(body);
   if (!ids) return { ok: false, error: MISSING_IDS_ERROR };
@@ -44,6 +46,11 @@ export function resolveGenerateInputs(
   // Without this a fixed package with a blank price would quote as ₹0.
   if (pkg.kind === PackageKind.FIXED && pkg.fixedPriceInr == null) {
     return { ok: false, error: 'fixed package has no price' };
+  }
+
+  // Flat charges and the minimum order would give an empty scope a total.
+  if (pkg.kind === PackageKind.SCOPE && lineCount === 0) {
+    return { ok: false, error: NO_LINES_ERROR };
   }
 
   const requested = asRecord(body).tier;

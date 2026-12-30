@@ -74,11 +74,11 @@ export default defineLogicFunction({
       const pkg = await getPackage(client, ids.packageId);
       if (!pkg?.isActive) return json(404, { error: 'package not found or inactive' });
 
-      const resolved = resolveGenerateInputs(event.body, pkg);
+      const lines = await getPackageLines(client, pkg.id);
+      const resolved = resolveGenerateInputs(event.body, pkg, lines.length);
       if (!resolved.ok) return json(400, { error: resolved.error });
       const { tier } = resolved.inputs;
 
-      const lines = await getPackageLines(client, pkg.id);
       const rateEntries = await getActiveRateCardItems(client);
       const rules = await getActivePricingRules(client);
       const rateCard = buildRateSet(rateEntries, tier, rules.tierMultipliers);
