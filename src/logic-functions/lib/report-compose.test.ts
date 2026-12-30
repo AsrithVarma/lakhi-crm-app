@@ -138,6 +138,22 @@ describe('composeMonthly', () => {
     expect(r.periodLabel).toBe('Mar 2027');
   });
 
+  it('monthly KPIs are an honest allow-list (null non-finance = no activity; only finance = Pending M3)', () => {
+    // Dec had a win + a lead but NO quotes and NO handovers due → quote-to-win
+    // and on-time-handover % come back null from computeKpis.
+    const r = composeMonthly({ goals: decGoals, opps: decOpps, quotes: [] }, '2027-01-01T03:00:00.000Z');
+    for (const label of ['Revenue booked', 'Projects won', 'Leads', 'Lead → Won %', 'Average deal size', 'On-time handover %']) {
+      expect(r.body).toContain(label);
+    }
+    // point-in-time pipeline + quote-to-win + the duplicate on-time key are NOT in the month report
+    expect(r.body).not.toMatch(/Pipeline value/);
+    expect(r.body).not.toMatch(/Quote-to-win/);
+    // a null OPERATIONAL metric reads "no activity", never "Pending M3"
+    expect(r.body).toMatch(/On-time handover %:.*no activity/i);
+    // "Pending M3" appears exactly once — the finance registers/GST stub, nothing else
+    expect((r.body.match(/Pending M3/g) ?? []).length).toBe(1);
+  });
+
   it('empty month renders without throwing', () => {
     const r = composeMonthly({ goals: [], opps: [], quotes: [] }, '2027-01-01T03:00:00.000Z');
     expect(r.periodLabel).toBe('Dec 2026');

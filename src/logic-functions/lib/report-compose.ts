@@ -8,7 +8,7 @@
 
 import { LAKHI_STAGE_OPTIONS, LakhiStage } from 'src/constants/m1-identifiers';
 import { ProjectHealthStatus, PROJECT_HEALTH_STATUS_OPTIONS } from 'src/constants/m4-identifiers';
-import { GOAL_METRIC_OPTIONS, KPI_METRIC_OPTIONS, GoalPeriod, MetricUnit } from 'src/constants/m5-identifiers';
+import { GOAL_METRIC_OPTIONS, KPI_METRIC_OPTIONS, GoalMetric, GoalPeriod, KpiMetric, MetricUnit } from 'src/constants/m5-identifiers';
 import {
   computeKpis,
   financialYearOf,
@@ -50,6 +50,17 @@ const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const CLOSED_STAGES = new Set<string>([LakhiStage.WON, LakhiStage.EXECUTION, LakhiStage.HANDOVER, LakhiStage.LOST]);
 const LEAD_STAGES = new Set<string>([LakhiStage.NEW_LEAD, LakhiStage.COLD_CALL]);
 const GOAL_LABEL = new Map(GOAL_METRIC_OPTIONS.map((o) => [o.value, o.label]));
+/** The operational KPIs the monthly report shows, in order. Finance metrics are
+ *  deliberately excluded — they render as the "Pending M3" registers stub, not
+ *  as null KPI lines mislabelled "Pending M3". */
+const MONTHLY_KPI_ORDER: string[] = [
+  KpiMetric.REVENUE_BOOKED,
+  GoalMetric.PROJECTS_WON,
+  KpiMetric.LEADS,
+  KpiMetric.LEAD_TO_WON_PCT,
+  KpiMetric.AVG_DEAL_SIZE,
+  KpiMetric.ON_TIME_HANDOVER_PCT,
+];
 const METRIC_LABEL = new Map<string, string>([
   ...GOAL_METRIC_OPTIONS.map((o) => [o.value, o.label] as [string, string]),
   ...KPI_METRIC_OPTIONS.map((o) => [o.value, o.label] as [string, string]),
@@ -217,11 +228,17 @@ export function composeMonthly(
 
   // KPIs recomputed live over the completed month (not a frozen snapshot), so a
   // win booked on the month's last day — after the daily 02:00 snapshot — counts.
-  const kpiLines = computeKpis({ opps, quotes, now }, period).map((k) =>
-    k.value == null
-      ? `- ${METRIC_LABEL.get(k.metric) ?? k.metric}: **Pending M3**`
-      : `- ${METRIC_LABEL.get(k.metric) ?? k.metric}: ${goalValue(k.unit, k.value)}`,
-  );
+  // Only the operational KPIs (MONTHLY_KPI_ORDER); a null one means "no activity
+  // this month", never finance's "Pending M3". Point-in-time metrics (pipeline
+  // value) and the duplicate on-time-handover goal key are intentionally omitted.
+  const kpiByMetric = new Map(computeKpis({ opps, quotes, now }, period).map((k) => [k.metric as string, k]));
+  const kpiLines = MONTHLY_KPI_ORDER.map((m) => {
+    const label = METRIC_LABEL.get(m) ?? m;
+    const k = kpiByMetric.get(m);
+    return k && k.value != null
+      ? `- ${label}: ${goalValue(k.unit, k.value)}`
+      : `- ${label}: _no activity this month_`;
+  });
 
   // Goal progress keyed to the reported month's FY + quarter; frozen, no pace.
   const fy = financialYearOf(anchor);
