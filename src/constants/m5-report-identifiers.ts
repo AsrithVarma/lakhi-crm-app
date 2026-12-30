@@ -34,6 +34,10 @@ export const RRUN_GENERATED_AT_FIELD_UID = '0ed058d9-259f-4a9f-b446-ae18934b480e
 export const RRUN_SUMMARY_LINE_FIELD_UID = 'f61427f3-be05-49fc-a8a3-67431c78eec4';
 export const RRUN_BODY_FIELD_UID = '7dc396b0-1383-427b-bd4b-2d934d6fc8da';
 
+/* View + navigation */
+export const REPORT_RUN_VIEW_UID = 'd48d37fc-ed06-42ed-9582-3d8822881d2c';
+export const REPORT_RUN_NAV_UID = '94d5dd51-a319-4eac-8457-d9f9dfe0bbbc';
+
 /* reportKind SELECT options — one array per field (distinct option ids) */
 export const REPORT_SCHEDULE_KIND_OPTIONS: SelectOption[] = [
   { id: 'd7ca82fe-eec3-4bbd-a812-b6ae2545ba1e', value: ReportKind.WEEKLY_OWNER, label: 'Weekly Owner', position: 0, color: 'blue' },
