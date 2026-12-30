@@ -13,7 +13,7 @@ type TagColor =
   | 'grass' | 'green' | 'jade' | 'mint' | 'turquoise' | 'cyan' | 'sky' | 'blue'
   | 'iris' | 'violet' | 'purple' | 'plum' | 'pink' | 'bronze' | 'gold' | 'brown' | 'gray';
 
-type SelectOption = {
+export type SelectOption = {
   id: string;
   value: string;
   label: string;

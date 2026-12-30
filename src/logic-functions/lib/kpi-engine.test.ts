@@ -14,6 +14,7 @@ import {
   monthPeriod,
   quarterKeyOf,
   quarterPeriod,
+  weekPeriod,
 } from 'src/logic-functions/lib/kpi-engine';
 
 describe('FY / period date helpers (IST calendar, FY Apr-Mar)', () => {
@@ -190,5 +191,21 @@ describe('goal-actual selection (cron matching, pure)', () => {
 
   it('metric with no computed result -> null', () => {
     expect(goalActual({ metric: 'LEADS', financialYear: '2026-27', period: 'ANNUAL' }, ctx)).toBeNull();
+  });
+});
+
+describe('weekPeriod (Mon-Sun IST week)', () => {
+  it('spans Mon 00:00 IST to the next Mon 00:00 IST, containing a midweek instant', () => {
+    // 2026-12-30 is a Wednesday; its IST week starts Mon 2026-12-28.
+    const p = weekPeriod('2026-12-30T12:00:00.000Z');
+    expect(p.start).toBe('2026-12-27T18:30:00.000Z'); // Mon 28 Dec 00:00 IST
+    expect(p.end).toBe('2027-01-03T18:30:00.000Z'); // Mon 04 Jan 00:00 IST
+    expect(p.label).toBe('Week of 28 Dec 2026');
+  });
+
+  it('on a Monday returns that Monday as the start', () => {
+    const p = weekPeriod('2026-12-28T06:00:00.000Z'); // Mon 28 Dec 11:30 IST
+    expect(p.start).toBe('2026-12-27T18:30:00.000Z');
+    expect(p.label).toBe('Week of 28 Dec 2026');
   });
 });
