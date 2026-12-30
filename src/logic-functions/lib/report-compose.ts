@@ -8,10 +8,13 @@
 
 import { LAKHI_STAGE_OPTIONS, LakhiStage } from 'src/constants/m1-identifiers';
 import { ProjectHealthStatus, PROJECT_HEALTH_STATUS_OPTIONS } from 'src/constants/m4-identifiers';
-import { GOAL_METRIC_OPTIONS, GoalPeriod, MetricUnit } from 'src/constants/m5-identifiers';
+import { GOAL_METRIC_OPTIONS, KPI_METRIC_OPTIONS, GoalPeriod, MetricUnit } from 'src/constants/m5-identifiers';
 import {
+  computeKpis,
   financialYearOf,
   fyPeriod,
+  inPeriod,
+  monthPeriod,
   type OppRow,
   type Period,
   type QuoteRow,
@@ -41,11 +44,16 @@ export type FollowUpTask = { id: string; title: string | null; dueAt: string | n
 export type ComposedReport = { periodLabel: string; periodStart: string; summaryLine: string; body: string };
 
 export const PENDING_M3 = '_Receivables: **Pending M3** (finance automations on hold)._';
+export const PENDING_M3_REGISTERS = '_Sales & purchase registers, GST summary: **Pending M3** (finance automations on hold)._';
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const CLOSED_STAGES = new Set<string>([LakhiStage.WON, LakhiStage.EXECUTION, LakhiStage.HANDOVER, LakhiStage.LOST]);
 const LEAD_STAGES = new Set<string>([LakhiStage.NEW_LEAD, LakhiStage.COLD_CALL]);
 const GOAL_LABEL = new Map(GOAL_METRIC_OPTIONS.map((o) => [o.value, o.label]));
+const METRIC_LABEL = new Map<string, string>([
+  ...GOAL_METRIC_OPTIONS.map((o) => [o.value, o.label] as [string, string]),
+  ...KPI_METRIC_OPTIONS.map((o) => [o.value, o.label] as [string, string]),
+]);
 const STAGE_LABEL = new Map(LAKHI_STAGE_OPTIONS.map((o) => [o.value, o.label]));
 const HEALTH_LABEL = new Map(PROJECT_HEALTH_STATUS_OPTIONS.map((o) => [o.value, o.label]));
 
@@ -191,4 +199,60 @@ export function composeWeekly(
   const summaryLine = `${open.length} open opps · pipeline ${formatInr(pipelineTotal)}`;
 
   return { periodLabel: week.label, periodStart: week.start, summaryLine, body };
+}
+
+/** An instant inside the calendar month that just ended at `now` (IST). */
+export function previousMonthAnchor(now: string): string {
+  const monthStart = Date.parse(monthPeriod(now).start);
+  return new Date(monthStart - 1).toISOString();
+}
+
+export function composeMonthly(
+  input: { goals: ReportGoal[]; opps: ReportOpp[]; quotes: QuoteRow[] },
+  now: string,
+): ComposedReport {
+  const anchor = previousMonthAnchor(now);
+  const period = monthPeriod(anchor);
+  const { goals, opps, quotes } = input;
+
+  // KPIs recomputed live over the completed month (not a frozen snapshot), so a
+  // win booked on the month's last day — after the daily 02:00 snapshot — counts.
+  const kpiLines = computeKpis({ opps, quotes, now }, period).map((k) =>
+    k.value == null
+      ? `- ${METRIC_LABEL.get(k.metric) ?? k.metric}: **Pending M3**`
+      : `- ${METRIC_LABEL.get(k.metric) ?? k.metric}: ${goalValue(k.unit, k.value)}`,
+  );
+
+  // Goal progress keyed to the reported month's FY + quarter; frozen, no pace.
+  const fy = financialYearOf(anchor);
+  const q = quarterKeyOf(anchor);
+  const goalLines = goals
+    .filter((g) => (g.financialYear ?? '').trim() === fy && ((g.period ?? '').trim() === GoalPeriod.ANNUAL || (g.period ?? '').trim() === q))
+    .map((g) => {
+      const label = GOAL_LABEL.get(g.metric ?? '') ?? g.metric ?? 'Goal';
+      const tag = (g.period ?? '').trim() === GoalPeriod.ANNUAL ? 'Annual' : (g.period ?? '').trim();
+      return `- **${label}** (${tag}) — target ${goalValue(g.unit, g.targetValue)}, actual ${goalValue(g.unit, g.actualValue)}`;
+    });
+
+  const wins = opps.filter((o) => o.wonAt != null && inPeriod(o.wonAt, period));
+  const winLines = wins.map((o) => `- **${o.name ?? 'Unnamed project'}** — ${formatInr(o.wonValueInr ?? 0)} (won ${formatDate(o.wonAt)})`);
+
+  const body = [
+    `# Monthly Owner Report — ${period.label}`,
+    '',
+    '## KPIs (recomputed live for the month)',
+    kpiLines.length ? kpiLines.join('\n') : '_None._',
+    '',
+    '## Goal progress',
+    goalLines.length ? goalLines.join('\n') : '_None set._',
+    '',
+    '## Wins this month',
+    winLines.length ? winLines.join('\n') : '_None._',
+    '',
+    PENDING_M3_REGISTERS,
+  ].join('\n');
+
+  const summaryLine = `${wins.length} win(s) · ${period.label}`;
+
+  return { periodLabel: period.label, periodStart: period.start, summaryLine, body };
 }

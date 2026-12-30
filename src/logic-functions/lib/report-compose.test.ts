@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { LakhiStage } from 'src/constants/m1-identifiers';
 import { ProjectHealthStatus } from 'src/constants/m4-identifiers';
 import { GoalMetric, GoalPeriod, MetricUnit } from 'src/constants/m5-identifiers';
-import { fyPeriod } from 'src/logic-functions/lib/kpi-engine';
+import { fyPeriod, monthPeriod } from 'src/logic-functions/lib/kpi-engine';
 import {
+  composeMonthly,
   composeWeekly,
   elapsedFraction,
+  previousMonthAnchor,
   type ReportGoal,
   type ReportOpp,
   reportEnabled,
@@ -99,5 +101,46 @@ describe('composeWeekly', () => {
     const empty = composeWeekly({ goals: [], opps: [], quotes: [], tasks: [] }, now);
     expect(empty.body).toContain('Pipeline');
     expect(empty.body).toMatch(/None/);
+  });
+});
+
+describe('previousMonthAnchor', () => {
+  it('resolves to a day inside the month that just ended', () => {
+    expect(monthPeriod(previousMonthAnchor('2027-01-01T03:00:00.000Z')).label).toBe('Dec 2026');
+    expect(monthPeriod(previousMonthAnchor('2027-04-01T03:00:00.000Z')).label).toBe('Mar 2027');
+    expect(monthPeriod(previousMonthAnchor('2026-12-01T03:00:00.000Z')).label).toBe('Nov 2026');
+  });
+});
+
+describe('composeMonthly', () => {
+  const decGoals: ReportGoal[] = [
+    { metric: GoalMetric.REVENUE_BOOKED, period: GoalPeriod.ANNUAL, financialYear: '2026-27', unit: MetricUnit.INR, targetValue: 12000000, actualValue: 9000000 },
+    { metric: GoalMetric.PROJECTS_WON, period: GoalPeriod.Q3, financialYear: '2026-27', unit: MetricUnit.COUNT, targetValue: 20, actualValue: 18 },
+  ];
+  const decOpps: ReportOpp[] = [
+    // Win dated the LAST day of Dec — the daily snapshot (02:00 on 31 Dec) would miss it; live recompute catches it.
+    mkOpp({ id: 'w', name: 'Villa 7', lakhiStage: LakhiStage.WON, wonValueInr: 1234567, wonAt: '2026-12-31T12:00:00.000Z', createdAt: '2026-12-02T00:00:00.000Z' }),
+    mkOpp({ id: 'l', lakhiStage: LakhiStage.NEW_LEAD, createdAt: '2026-12-10T00:00:00.000Z' }),
+  ];
+
+  it('reports the completed month at a quarter boundary (Jan 1 -> Dec, Q3)', () => {
+    const r = composeMonthly({ goals: decGoals, opps: decOpps, quotes: [] }, '2027-01-01T03:00:00.000Z');
+    expect(r.periodLabel).toBe('Dec 2026');
+    expect(r.body).toMatch(/Revenue booked/);
+    expect(r.body).toContain('₹12,34,567'); // live recompute includes the 31 Dec win
+    expect(r.body).toMatch(/Q3/); // goal progress keyed to the reported month's quarter
+    expect(r.body).toContain('Villa 7'); // wins list
+    expect(r.body).toContain('Pending M3'); // registers/GST stub
+  });
+
+  it('reports the completed month at an FY boundary (Apr 1 -> Mar, prior FY)', () => {
+    const r = composeMonthly({ goals: [], opps: [], quotes: [] }, '2027-04-01T03:00:00.000Z');
+    expect(r.periodLabel).toBe('Mar 2027');
+  });
+
+  it('empty month renders without throwing', () => {
+    const r = composeMonthly({ goals: [], opps: [], quotes: [] }, '2027-01-01T03:00:00.000Z');
+    expect(r.periodLabel).toBe('Dec 2026');
+    expect(r.body).toMatch(/None/);
   });
 });
