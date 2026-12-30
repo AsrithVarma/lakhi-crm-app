@@ -184,7 +184,7 @@ export default defineLogicFunction({
       console.error(
         '[quote-document-route] error for quote',
         quoteId,
-        err instanceof Error ? err.message : String(err),
+        err instanceof Error ? (err.stack ?? err.message) : String(err),
       );
       return errorPage('Quote document', 'Could not build the document just now. Please try again.', 500);
     }
