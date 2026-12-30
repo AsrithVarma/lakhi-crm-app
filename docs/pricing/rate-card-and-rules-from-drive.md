@@ -1,8 +1,12 @@
 # Lakhi Interiors — Rate Card & Pricing Rules (reverse-engineered from past quotes)
 
-**Source:** Google Drive (`asrith.skater@gmail.com`), client quotation workbooks.
-**Method:** ~20 quotation Google Sheets located by Drive search; **5 deep-read in full**
-across the tier/project range (gviz CSV export per sheet). This document is a
+**Source:** Google Drive signed in as `lakhi.intern@gmail.com` (the Lakhi business
+Drive, opened in the session browser — **not** the `asrith.skater@gmail.com`
+connector), client quotation workbooks.
+**Method:** 20 quotation workbooks located by Drive search; **18 read** (5 deep-read
+in full + 13 via gviz HTML export). Not read: 1 uploaded Excel file (Amulya
+Kondapur `.xlsx`) that the gviz export can't open, and 1 "Agreement" doc that isn't
+a quote. This document is a
 *record of what the past quotes show*, for the owner to confirm before it drives
 the CRM pricing engine. It is **not** a confirmed rate card yet — see "Open
 questions" at the end.
@@ -44,25 +48,29 @@ then fixed terms. Columns per line:
 
 ## 2. Rate card — woodwork (₹/sqft), by finish tier
 
-Four effective tiers were observed. The "general carcass rate" is the tier knob;
-most box units take it, with base/loft/panelling offset from it.
+**Five** effective carcass bands were observed (₹1350 / 1450 / 1550 / 1650 / 1750).
+The "general carcass rate" is the tier knob; most box units take it, with
+base/loft/panelling offset from it.
 
-| Item type | Economy | Standard | Standard+ | Premium |
-|---|---:|---:|---:|---:|
-| **General carcass** (overhead cabinet, wardrobe, dressing, crockery, vanity, tall unit, pantry, seating, shoe box, showcase, side tables, pooja base) | 1450 | 1550 | 1650 | 1750 |
-| **Kitchen base unit** (higher-spec) | 1650 | 1850 | 1850 | 1950 |
-| **Loft** | 1250 | 1550 | 1450 | 1750 |
-| **Study table / study unit** | 1050–1250 | 1350 | 1450 | — |
-| **Box panelling** (full decorative surface, by sqft) | 1050 | 1050 | 1250 | 1250 |
-| **Feature / decorative panelling** (sofa-back wall, arch, crockery backsplash) | — | 600–650 | — | 600–1250 |
+| Item type | Budget | Economy | Standard | Standard+ | Premium |
+|---|---:|---:|---:|---:|---:|
+| **General carcass** (overhead cabinet, wardrobe, dressing, crockery, vanity, tall unit, pantry, seating, shoe box, showcase, side tables, pooja base) | 1350 | 1450 | 1550 | 1650 | 1750 |
+| **Kitchen base unit** (higher-spec) | 1450 | 1650 | 1650–1770 | 1850 | 1950 |
+| **Overhead cabinet** | 1350 | 1450 | 1550 | 1650 | 1650 |
+| **Loft** | 1350 | 1450 | 1550 | 1450–1650 | 1750 |
+| **Study table / study unit** | 1350 | 1050–1250 | 1350–1550 | 1450 | — |
+| **Box panelling** (full decorative surface, by sqft) | 1050 | 1050 | 1050 | 1250 | 1250 |
+| **Feature / decorative panelling** (sofa-back wall, seating back, arch, crockery backsplash) | — | 600–650 | 600–950 | — | 600–1250 |
 
 Representative tier anchors (carcass rate → source):
-`1450` Prabhakar (Mayfair villa, economy) · `1550` Chandu (Lansum), Bhanu (Ameya) ·
-`1650` Madhu (Bhavyas Avani) · `1750` Ramkumar (Doyen's Ascent, premium Hettich/Century).
+`1350` Ganapathi/Mani Babu (My Home Sayuk), Supriya (Aparna Zicon) ·
+`1450` Prabhakar & Kallem (Mayfair villas), Upendra (Uppal) ·
+`1550` Chandu, Bhanu, Kishore, Naresh, Sandeep, Nagabhushanam, Raghavendra, Sravya ·
+`1650` Madhu, Dathri, Ladeep · `1750` Ramkumar (premium Hettich/Century Bond).
 
-**Effective tier multipliers** (relative to Standard = 1550): Economy ≈ 0.94,
-Standard+ ≈ 1.06, Premium ≈ 1.13. *(Maps to the CRM `tierMultiplierStandard/
-Premium/Luxury` — but note the real ladder is ~4 bands, not 3.)*
+**Effective tier multipliers** (relative to Standard = 1550): Budget ≈ 0.87,
+Economy ≈ 0.94, Standard+ ≈ 1.06, Premium ≈ 1.13. *(Maps to the CRM
+`tierMultiplierStandard/Premium/Luxury` — but note the real ladder is ~5 bands, not 3.)*
 
 ### Per-unit hardware (₹ per unit)
 | Item | Rate |
@@ -90,7 +98,7 @@ Premium/Luxury` — but note the real ladder is ~4 bands, not 3.)*
 
 | Service | Rate / typical amount |
 |---|---|
-| **False ceiling (gypsum board)** | **₹60 / sqft** (Bhanu: 1038 sft × 60 = 62,280); lump totals 62k–130k by area |
+| **False ceiling (gypsum board)** | **₹60 / sqft** — explicit in 4 quotes (Bhanu 1038×60, Ganapathi 1319×60, Sandeep 1295×60, Nagabhushanam 1289×60); **₹65 / sqft** in Upendra (1057×65). Elsewhere billed as a lump 62k–130k by area |
 | PVC ceiling (balcony) | ~9,900 |
 | Ceiling wiring (excl. light/fan fixtures) | 50,000–125,000 by size |
 | Putty, 2 coats (ceiling + required walls) | 23,000–60,000 |
@@ -149,20 +157,47 @@ ladder — this is the real-world meaning of the CRM's tier multiplier.
 
 ---
 
-## 6. Sample-quote register (5 deep-read)
+## 6. Sample-quote register (18 of 20 read)
+
+Grand total = plain sum (woodwork + services). "sep. tab / split" = services or
+per-floor woodwork live on other sheets of a multi-tab villa workbook, so the first
+tab's figure is woodwork-only.
 
 | Client / project | Type | Tier (carcass ₹) | Woodwork ₹ | Services ₹ | Grand total ₹ |
 |---|---|---:|---:|---:|---:|
-| **Madhu** — Bhavyas Tulasivanam Avani A-606 (1988 sft) | Apt 3BHK | 1650 (std+) | 1,504,585 | 340,380 | **1,844,965** |
-| **Ramkumar** — Doyen's Ascent Eagle 501 (3BHK W) | Apt, premium | 1750 | 1,774,073 | (excl., as-actuals) | **1,774,073** woodwork |
+| **Ganapathi / Mani Babu** — My Home Sayuk T1/2807 (1926 sft) | Apt 3BHK | **1350 (budget)** | 964,838 | 377,416 | **1,342,254** |
+| **Supriya** — Aparna Zicon F-1008 (1530 sft) | Apt 3BHK | **1350 (budget)** | 946,333 | 465,089 | **1,411,422** |
+| **Prabhakar** — Mayfair Visista Villa 65 | Villa | 1450 (economy) | 1,141,905 | 650,000 | **1,791,905** |
+| **Kallem** — Mayfair Visista Villa 47 | Villa | 1450 (economy) | 1,190,655 | 650,000 | **1,840,655** |
+| **Upendra** — Uppal | Apt | 1450 (economy) | 970,250 | sep. tab | woodwork **970,250** |
+| **Bhanu** — Aspire Ameya A-1310 (2BHK, 1330 sft) | Apt | 1550 (std) | 745,810 | ~212,000 | **~958,000** |
 | **Chandu** — Lansum Eldarado A-1503 | Apt | 1550 (std) | 1,242,363 | 262,925 | **1,505,288** |
-| **Prabhakar** — Mayfair Visista Villa 65 (W) | Villa | 1450 (economy) | 1,141,905 | 650,000 | **1,791,905** |
-| **Bhanu** — Aspire Spaces Ameya A-1310 (2BHK, 1330 sft) | Apt | 1550 (std) | 745,810 | ~212,000 | **~958,000** |
+| **Kishore** — Mirchi Venice City Villa 85 | Villa | 1550 (std) | 1,141,360 | 487,000 | **1,628,360** |
+| **Sandeep** — Vision (2000 sft; base unit 1770) | Apt 3BHK | 1550 (std) | 912,567 | 332,700 | **1,245,267** |
+| **Naresh Chinta** — Bhavyas Avani (1998 sft) | Apt 3BHK | 1550 (std) | 1,314,995 | 452,485 | **1,767,480** |
+| **Nagabhushanam** — Lansum Eldarado B-1103 | Apt | 1550 (std) | 1,548,170 | 246,840 | **1,795,010** |
+| **Raghavendra** — Doyen Ascent Eagle 205 (3BHK) | Apt | 1550 (std) | 1,616,458 | sep. tab | woodwork **1,616,458** |
+| **Sravya** — Nizampet Villa | Villa | 1550 (std) | split | split | multi-tab (not consolidated) |
+| **Madhu** — Bhavyas Avani A-606 (1988 sft) | Apt 3BHK | 1650 (std+) | 1,504,585 | 340,380 | **1,844,965** |
+| **Dathri** — Lansum Eldarado A-2102 | Apt | 1650 (std+) | 1,260,245 | 401,600 | **1,661,845** |
+| **Ladeep** — My Home Sayuk (2BHK) | Apt | 1650 (std+) | 1,008,778 | 329,625 | **1,338,403** |
+| **Ramkumar** — Doyen's Ascent Eagle 501 (3BHK) | Apt, premium | 1750 | 1,774,073 | sep. tab | woodwork **1,774,073** |
+| **Premnath** — (duplicate) | — | 1650 | — | — | = Madhu's sheet, uncustomised (**1,844,965**) |
 
-**~15 more quotation workbooks** remain in Drive (Kishore, Dathri, Sravya,
-Nagabhushanam, Raghavendra, Ladeep, Mani Babu, Sandeep, Premnath, Naresh Chinta,
-Upendra, Kallem, Supriya, Amulya [.xlsx], Mrs. Avanthi …) — not yet read; they
-will mostly reconfirm the above bands.
+**Not read:** *Amulya Kondapur* (uploaded `.xlsx` — gviz can't export native cells;
+needs opening in Sheets to read); *"Agreement"* (not a quotation).
+
+**Register notes for the CRM:**
+- **Template reuse is common.** The "Premnath" workbook's first sheet is Madhu's quote,
+  not yet customised. Past quotes shouldn't be treated 1:1 as distinct deals — the CRM
+  is the system of record, not the Drive file count.
+- **Villa workbooks are multi-tab** (woodwork per floor + a services/summary tab), so a
+  single sheet's total is partial.
+- **Delivery clause varies:** mostly *100 working days / 3 months*; *60–75 days* on the
+  "manual work" / smaller quotes (Kishore, Sandeep).
+- Every quote otherwise repeats the identical terms (10/50/35/5, handles 1%, quantity
+  as-per-actuals) and carries **no GST / discount / rounding / minimum-order** line —
+  now confirmed across all 18.
 
 ---
 
@@ -176,9 +211,16 @@ will mostly reconfirm the above bands.
 - `paymentMilestones` — 10/50/35/5 (confirmed).
 - Scope templates — inclusions/exclusions (Section 4).
 
+> **Loaded into the CRM 2026-12-29** (3-tier, editable in-app): Standard 1550 /
+> Premium 1650 / Luxury 1750 for carcass categories, with Budget 1350 + Economy 1450
+> folded below Standard. Kitchen +100, false ceiling 60/65/75. See the seed in
+> `src/logic-functions/lib/rate-card-defaults.ts`. Still owner-unconfirmed.
+
 **🔴 Open questions — need owner confirmation before this drives pricing:**
-1. Is the tier ladder **4 bands** (Economy 1450 / Standard 1550 / Standard+ 1650 /
-   Premium 1750) or should we collapse to the CRM's 3 (Standard/Premium/Luxury)?
+1. The observed tier ladder is **5 bands** (Budget 1350 / Economy 1450 / Standard 1550 /
+   Standard+ 1650 / Premium 1750). The CRM is currently loaded 3-tier (Standard 1550 /
+   Premium 1650 / Luxury 1750), folding Budget + Economy below Standard. Confirm that
+   collapse, or add a 4th/5th tier?
 2. Confirm **base-unit uplift** over carcass (observed +100 to +200) — fixed offset
    or its own rate row?
 3. Confirm **services rates** beyond false-ceiling ₹60/sft (wiring, putty, painting
