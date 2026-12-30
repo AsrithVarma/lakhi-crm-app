@@ -8,7 +8,9 @@
  * is a placeholder. SCOPE lines carry no rate: they price from the Rate Card at
  * the package tier. Package Line has no width/height, so never DIMENSIONED.
  *
- * scopeSummary is copied onto the notes of quotes generated from the package.
+ * scopeSummary is copied onto the notes of quotes generated from the package and
+ * printed for the customer; the working-default marker lives in `description`,
+ * which is internal.
  */
 
 import {
@@ -35,11 +37,12 @@ export interface DefaultPackage {
   projectType: string | null;
   fixedPriceInr: number | null;
   paymentSplit: string | null;
+  description: string;
   scopeSummary: string;
   lines: DefaultPackageLine[];
 }
 
-const WORKING_DEFAULT = '(working default — confirm with owner)';
+const WORKING_DEFAULT = 'Working default — confirm pricing/scope with owner before using in customer quotes.';
 
 type LineSpec = Omit<DefaultPackageLine, 'sequence'>;
 
@@ -87,7 +90,8 @@ const fullHome = (name: string, tier: RateTier, summary: string, lines: LineSpec
   projectType: PackageProjectType.FULL_HOME_INTERIOR,
   fixedPriceInr: null,
   paymentSplit: null,
-  scopeSummary: `${summary} ${WORKING_DEFAULT}`,
+  description: WORKING_DEFAULT,
+  scopeSummary: summary,
   lines: lines.map((line, i) => ({ ...line, sequence: i + 1 })),
 });
 
@@ -111,7 +115,7 @@ export function buildDefaultPackages(): DefaultPackage[] {
     fullHome(
       'Full home 3BHK — Premium',
       RateTier.PREMIUM,
-      'Standard scope with larger storage and living room wall panelling.',
+      'Kitchen, three wardrobes, TV and pooja units, living room wall panelling, false ceiling and painting.',
       [
         ...coreLines({
           kitchen: 200,
@@ -129,7 +133,7 @@ export function buildDefaultPackages(): DefaultPackage[] {
     fullHome(
       'Full home 3BHK — Luxury',
       RateTier.LUXURY,
-      'Premium scope with more panelling; loose furniture and feature walls priced as per design.',
+      'Kitchen, three wardrobes, TV and pooja units, living room and bed-back panelling, false ceiling and painting; loose furniture and feature walls priced as per design.',
       [
         ...coreLines({
           kitchen: 220,
@@ -154,7 +158,8 @@ export function buildDefaultPackages(): DefaultPackage[] {
       projectType: PackageProjectType.RENTAL_MAKEOVER,
       fixedPriceInr: 350000,
       paymentSplit: '50/50',
-      scopeSummary: `Essential storage, painting and basic finishing for a rental home. ${WORKING_DEFAULT}`,
+      description: WORKING_DEFAULT,
+      scopeSummary: 'Essential storage, painting and basic finishing for a rental home.',
       lines: [],
     },
   ];

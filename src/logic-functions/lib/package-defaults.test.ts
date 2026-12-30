@@ -56,9 +56,17 @@ describe('buildDefaultPackages', () => {
     }
   });
 
-  it('flags every package as an unconfirmed working default', () => {
+  it('flags every package as an unconfirmed working default in the internal description', () => {
     for (const p of packages) {
-      expect(p.scopeSummary).toContain('working default — confirm with owner');
+      expect(p.description).toContain('Working default — confirm');
+    }
+  });
+
+  it('keeps customer-facing scope summaries clean and standalone', () => {
+    for (const p of packages) {
+      expect(p.scopeSummary.length).toBeGreaterThan(0);
+      expect(p.scopeSummary).not.toMatch(/working default|confirm/i);
+      expect(p.scopeSummary).not.toMatch(/standard|premium|luxury/i);
     }
   });
 
