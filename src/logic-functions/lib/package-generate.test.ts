@@ -9,6 +9,7 @@ import {
 } from 'src/logic-functions/lib/package-generate';
 import designerRole from 'src/roles/designer.role';
 import ownerAdminRole from 'src/roles/owner-admin.role';
+import projectManagerRole from 'src/roles/project-manager.role';
 import salesCallerRole from 'src/roles/sales-caller.role';
 
 const scopePkg = {
@@ -88,13 +89,14 @@ describe('canGeneratePackageQuote', () => {
     universalIdentifier: role.config.universalIdentifier,
   });
 
-  it('allows the Designer and Sales Caller roles', () => {
+  it('allows the Designer, Sales Caller and Owner/Admin roles', () => {
     expect(canGeneratePackageQuote([uid(designerRole)])).toBe(true);
     expect(canGeneratePackageQuote([uid(salesCallerRole)])).toBe(true);
+    expect(canGeneratePackageQuote([uid(ownerAdminRole)])).toBe(true);
   });
 
   it('refuses other roles and no roles', () => {
-    expect(canGeneratePackageQuote([uid(ownerAdminRole)])).toBe(false);
+    expect(canGeneratePackageQuote([uid(projectManagerRole)])).toBe(false);
     expect(canGeneratePackageQuote([{ universalIdentifier: null }])).toBe(false);
     expect(canGeneratePackageQuote([])).toBe(false);
   });
