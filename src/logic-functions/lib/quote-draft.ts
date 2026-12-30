@@ -75,7 +75,7 @@ const MEASUREMENT_TO_RATE_CATEGORY: Record<string, string> = {
 };
 
 /** Categories that belong in the trailing services ("K") bucket, not a woodwork room. */
-const SERVICE_CATEGORIES = new Set<string>([
+export const SERVICE_CATEGORIES = new Set<string>([
   RateCategory.FALSE_CEILING,
   RateCategory.PAINTING,
   RateCategory.FLOORING,
@@ -83,6 +83,9 @@ const SERVICE_CATEGORIES = new Set<string>([
 
 export const rateCategoryForMeasurement = (itemType?: string | null): string =>
   (itemType && MEASUREMENT_TO_RATE_CATEGORY[itemType]) || RateCategory.OTHER;
+
+/** GST % assumed when a rate card entry carries none. */
+export const DEFAULT_GST_PERCENT = 18;
 
 export type ResolvedRateCard = {
   /** category -> sell rate (INR), for the engine */
@@ -142,7 +145,7 @@ export const buildRateSet = (
 
     rates[category] = rate;
     idByCategory[category] = chosen.id;
-    gstByCategory[category] = chosen.gstPercent ?? 18;
+    gstByCategory[category] = chosen.gstPercent ?? DEFAULT_GST_PERCENT;
     if (chosen.sacHsnCode) sacByCategory[category] = chosen.sacHsnCode;
   }
 
@@ -212,9 +215,54 @@ export type QuoteDraft = {
 const sectionLetter = (index: number): string => String.fromCharCode(65 + index); // 0 -> 'A'
 
 /**
+ * Group items into engine sections: woodwork rooms are sections A, B, C … in
+ * first-seen order; service items go to the trailing "K" bucket. Shared by the
+ * site-visit and package paths.
+ */
+export const groupIntoSections = <T extends { room?: string | null }>(
+  items: T[],
+  toLine: (item: T) => LineItemInput,
+): SectionInput[] => {
+  const woodworkRooms: { room: string; lines: LineItemInput[] }[] = [];
+  const roomIndex = new Map<string, number>();
+  const serviceLines: LineItemInput[] = [];
+
+  for (const item of items) {
+    const line = toLine(item);
+    if (SERVICE_CATEGORIES.has(line.itemType ?? RateCategory.OTHER)) {
+      serviceLines.push(line);
+      continue;
+    }
+    const room = (item.room ?? '').trim() || 'Unspecified';
+    let idx = roomIndex.get(room);
+    if (idx === undefined) {
+      idx = woodworkRooms.length;
+      roomIndex.set(room, idx);
+      woodworkRooms.push({ room, lines: [] });
+    }
+    woodworkRooms[idx].lines.push(line);
+  }
+
+  const sections: SectionInput[] = woodworkRooms.map((r, i) => ({
+    code: sectionLetter(i),
+    room: r.room,
+    kind: 'WOODWORK' as SectionKind,
+    lines: r.lines,
+  }));
+  if (serviceLines.length > 0) {
+    sections.push({
+      code: 'K',
+      room: 'Services & finishing',
+      kind: 'SERVICES',
+      lines: serviceLines,
+    });
+  }
+  return sections;
+};
+
+/**
  * Build the full priced draft from a visit's measurements and the resolved rate
- * card. Woodwork rooms are sections A, B, C … in first-seen order; service
- * measurements go to the trailing "K" bucket. Pure and deterministic.
+ * card. Pure and deterministic.
  */
 export const buildQuoteDraft = (opts: {
   measurements: MeasurementLike[];
@@ -222,44 +270,20 @@ export const buildQuoteDraft = (opts: {
   rules?: PricingRules;
   split?: PaymentSplit;
 }): QuoteDraft => {
-  const { measurements, rateCard } = opts;
+  const { measurements, rateCard, rules, split } = opts;
+  const sections = groupIntoSections(measurements, measurementToLine);
+  return buildDraftFromSections({ sections, rateCard, rules, split });
+};
+
+/** Price already-built sections into totals, persistable line drafts and payment stages. */
+export const buildDraftFromSections = (opts: {
+  sections: SectionInput[];
+  rateCard: ResolvedRateCard;
+  rules?: PricingRules;
+  split?: PaymentSplit;
+}): QuoteDraft => {
+  const { sections, rateCard } = opts;
   const rules = opts.rules ?? NEUTRAL_PRICING_RULES;
-
-  // Group woodwork measurements by room (first-seen order); collect services apart.
-  const woodworkRooms: { room: string; items: MeasurementLike[] }[] = [];
-  const roomIndex = new Map<string, number>();
-  const serviceItems: MeasurementLike[] = [];
-
-  for (const m of measurements) {
-    const category = rateCategoryForMeasurement(m.itemType);
-    if (SERVICE_CATEGORIES.has(category)) {
-      serviceItems.push(m);
-      continue;
-    }
-    const room = (m.room ?? '').trim() || 'Unspecified';
-    let idx = roomIndex.get(room);
-    if (idx === undefined) {
-      idx = woodworkRooms.length;
-      roomIndex.set(room, idx);
-      woodworkRooms.push({ room, items: [] });
-    }
-    woodworkRooms[idx].items.push(m);
-  }
-
-  const sections: SectionInput[] = woodworkRooms.map((r, i) => ({
-    code: sectionLetter(i),
-    room: r.room,
-    kind: 'WOODWORK' as SectionKind,
-    lines: r.items.map(measurementToLine),
-  }));
-  if (serviceItems.length > 0) {
-    sections.push({
-      code: 'K',
-      room: 'Services & finishing',
-      kind: 'SERVICES',
-      lines: serviceItems.map(measurementToLine),
-    });
-  }
 
   const totals = computeQuote(sections, rateCard.rates);
 
@@ -288,7 +312,7 @@ export const buildQuoteDraft = (opts: {
         quantity: input.quantity ?? null,
         rate: p.rate == null ? null : round2(p.rate * factor),
         amount: p.amount == null ? null : round2(p.amount * factor),
-        gstPercent: rateCard.gstByCategory[category] ?? 18,
+        gstPercent: rateCard.gstByCategory[category] ?? DEFAULT_GST_PERCENT,
         sacHsnCode: rateCard.sacByCategory[category] ?? null,
         rateCardItemId: rateCard.idByCategory[category] ?? null,
         lineOrder: order++,
