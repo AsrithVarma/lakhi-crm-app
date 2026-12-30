@@ -18,6 +18,7 @@ import {
 } from 'src/constants/m4-identifiers';
 import { MESSAGE_LOG_OBJECT_UID, MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
 import { GOAL_OBJECT_UID, KPI_SNAPSHOT_OBJECT_UID } from 'src/constants/m5-identifiers';
+import { REPORT_RUN_OBJECT_UID, REPORT_SCHEDULE_OBJECT_UID } from 'src/constants/m5-report-identifiers';
 import {
   APP_DISPLAY_NAME,
   DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
@@ -158,6 +159,18 @@ export default defineApplicationRole({
     // captures (update covers create).
     {
       objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M5 report engine — Report Schedule: read whether each report is enabled.
+    {
+      objectUniversalIdentifier: REPORT_SCHEDULE_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    // M5 report engine — Report Run: read to upsert, create/update the dated
+    // reports (update covers create).
+    {
+      objectUniversalIdentifier: REPORT_RUN_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },
