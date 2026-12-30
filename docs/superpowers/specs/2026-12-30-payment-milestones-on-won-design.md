@@ -1,6 +1,6 @@
 # Payment Milestones on Won — Design
 
-**Status:** approved pending builder check
+**Status:** builder check folded in — pending owner approval
 **Date:** 2026-12-30
 **Milestone:** deferred-work-log item 2 (quote → milestones), the M2 → M3 bridge
 **Author:** this session, with owner sign-off on the schedules
@@ -49,9 +49,9 @@ the correct event, not quote-acceptance.
   slice can set/advance `status` and `dueDate` as triggers fire.
 - **No status progression.** All milestones start `PENDING`; advancing to
   DUE/INVOICED/PAID is out of scope here.
-- **No UI/view changes beyond what exists.** Payment Milestones already have
-  a nav item (`PAYMENT_MILESTONE_NAV_UID`); no new view is required (confirm
-  during build — add only if one is missing).
+- **No UI/view changes.** The Payment Milestone OBJECT nav item
+  (`PAYMENT_MILESTONE_NAV_UID`) already renders Twenty's default index table;
+  no new view is required (confirmed by the builder check).
 
 ## Anti-goals (would make this a failure even if it "works")
 
@@ -80,8 +80,11 @@ the correct event, not quote-acceptance.
 
 Seeded as `Milestone Template` + `Milestone Template Line` records:
 
-**Standard project** (`projectType` = Full home interior; see template-match
-note below):
+> **Seed note:** the tables below name project types by their label; the
+> seed JSON must store the enum **value** — `FULL_HOME_INTERIOR` for
+> Standard, `RENTAL_MAKEOVER` for Rental.
+
+**Standard project** (`projectType` = Full home interior / `FULL_HOME_INTERIOR`):
 | seq | line name | % | trigger |
 |-----|-----------|---|---------|
 | 0 | Booking advance | 10 | ON_BOOKING |
@@ -133,25 +136,32 @@ plan; a manual step invites deals with no payment schedule. (A manual
   1. resolve `opportunityId` from `event.recordId ?? after?.id`; skip if none.
   2. load the Opportunity (scalars: `name`, `lakhiStage`, `projectType`,
      Won value); skip if not found.
-  3. skip unless `lakhiStage === WON` (mirror M4's stage check; **decision
-     for builder:** include EXECUTION like auto-plan's `PLAN_STAGES`? — lean
-     **WON only**, since milestones are booked once at Won; confirm).
-  4. **idempotency:** skip if the Opportunity already has ≥1 Payment
+  3. skip unless `lakhiStage ∈ {WON, EXECUTION}` — **matches
+     `auto-plan-on-won`'s `PLAN_STAGES`** so the two Won handlers stay in
+     lock-step (a deal dragged straight to EXECUTION, skipping a WON event,
+     still gets both its task plan and its milestones).
+  4. **wonValue guard:** skip (do **not** create) when `wonValue` is
+     null/≤0. A manually-won deal has no `wonValue` at the Won event
+     (`stamp-won-at` stamps only `wonAt`; only `quote-accepted` sets
+     `wonValue`+WON together), so creating now would freeze every milestone
+     at ₹0 and the idempotency guard would then block recomputation forever.
+     Skipping lets the later "updated" event that fills `wonValue` re-fire
+     and create correct amounts.
+  5. **idempotency:** skip if the Opportunity already has ≥1 Payment
      Milestone.
-  5. resolve the active template by project type → default; if none, log a
+  6. resolve the active template by project type → default; if none, log a
      warning and skip (never invent milestones).
-  6. compute lines, create each Payment Milestone linked to the Opportunity.
+  7. compute lines, create each Payment Milestone linked to the Opportunity.
 - Per-write try/catch with a clear `[create-milestones-on-won]` log; rethrow
   to let Twenty retry (same pattern as `auto-plan-on-won`).
 - New UID `CREATE_MILESTONES_ON_WON_LOGIC_FUNCTION_UID` in
   `m4-automation-identifiers.ts` (fresh UUID v4).
 
 ### Won value (basis for amounts)
-Use the Opportunity's Won amount. **Decision for builder:** confirm the
-field — Opportunity standard `amount` (CURRENCY) vs a Lakhi `wonValue`
-field. Use whichever M4/KPI code treats as the booked value
-(`kpi-client`/`project-client` read it); fall back to `amount` if there is
-no distinct Won field. Read via the money composite.
+Use the Opportunity's **`wonValue`** (CURRENCY composite —
+`opportunity-won-value.field.ts`), read as a scalar composite under the app
+role exactly as `kpi-client` does. **Not** the standard `amount` field. See
+the wonValue guard above for the null case.
 
 ### Pure composition — `src/logic-functions/lib/milestone-compose.ts`
 Testable, no I/O:
@@ -160,56 +170,84 @@ Testable, no I/O:
 - `composeMilestones(lines, projectValueInr): ComposedMilestone[]`
   - sort by `sequence` (nulls last, stable);
   - `amountInr = round(percentage/100 × projectValueInr)` per line;
-  - **penny-reconciliation:** the largest-% line (or the last) absorbs the
-    rounding remainder so the amounts sum exactly to `projectValueInr`
-    (anti-goal: lines must reconcile);
+  - **penny-reconciliation:** the **last** line absorbs the rounding
+    remainder so the amounts sum exactly to `projectValueInr` (anti-goal:
+    lines must reconcile). This matches the existing
+    `paymentMilestones(grandTotal, split)` in
+    `src/logic-functions/lib/quote-pricing.ts` (last-stage-absorbs), whose
+    `DEFAULT_PAYMENT_SPLIT` 10/50/35/5 is already rendered on the quote PDF
+    the customer sees — so the milestone amounts match the figures they were
+    shown. **Reuse / align with that function** rather than writing a second
+    reconciliation; `composeMilestones` adds only template-line metadata
+    (name, trigger, sequence, status) on top of its split amounts. The
+    seeded Standard template uses the same 10/50/35/5 with owner-approved
+    milestone labels/triggers (Booking advance / Design sign-off / After
+    installation / At handover), which differ from the PDF's wording but
+    reconcile to identical amounts.
   - lines with null/0 percentage are kept (amount 0) — the template is the
     source of truth; `status` always `PENDING`.
-- `shouldCreateMilestones({ stage, existingCount }): boolean` — the guard
-  decision, pure and unit-tested (WON + existingCount 0 → true).
+- `shouldCreateMilestones({ stage, existingCount, wonValueInr }): boolean` —
+  the guard decision, pure and unit-tested: true only when
+  `stage ∈ {WON, EXECUTION}` AND `existingCount === 0` AND `wonValueInr > 0`.
 
 ### I/O client — `src/logic-functions/lib/milestone-client.ts`
-- `getOpportunityForMilestones(client, id)` — scalars + Won value.
-- `countPaymentMilestones(client, opportunityId)` — idempotency (filter on
-  the opportunity relation; return count or first-id presence).
+- `getOpportunityForMilestones(client, id)` — scalars `name`, `lakhiStage`,
+  `projectType`, + `wonValue` as a scalar composite (per `kpi-client`).
+- `countPaymentMilestones(client, opportunityId)` — idempotency; filter
+  `paymentMilestones` by `{ opportunityId: { eq } }`.
 - `resolveMilestoneTemplate(client, { projectType })` — active template by
-  type → any active default, returning its lines (two queries:
-  template, then its lines; or lines-by-template-id). Mirrors
-  `resolvePlanTemplate`.
+  `{ projectType: { eq } }` → any active default (active template with
+  `projectType = FULL_HOME_INTERIOR`, mirroring `findAnyActivePlanTemplate`'s
+  "prefer full-home else first active"), then read its lines by
+  `{ milestoneTemplateId: { eq: templateId } }` (scalar-FK, no relation
+  traversal — same pattern as `getPhasesForTemplate`). **No
+  `mapToPlanProjectType`-style mapping:** Opportunity `ProjectType` and
+  `MILESTONE_PROJECT_TYPE_OPTIONS` (`PackageProjectType`) share identical
+  string values, so `eq` matches directly.
 - `createPaymentMilestone(client, opportunityId, m: ComposedMilestone)` —
-  `createPaymentMilestone` mutation; `amount: inrToMoney(m.amountInr)`,
-  link via the opportunity relation (field name from
-  `payment-milestone-opportunity.field.ts`; `PM_OPPORTUNITY_FIELD_UID`).
-  Mirrors `createProjectPlanTask`.
+  `createPaymentMilestone` mutation passing **`opportunityId` inside the
+  create `data`** (direct MANY_TO_ONE FK scalar — exactly how
+  `quote-draft-on-visit.ts` calls `createQuote`; do **not** copy
+  `createProjectPlanTask`'s two-step `linkTask`, which is Task-specific via
+  taskTarget). `amount: inrToMoney(m.amountInr)`, `status: 'PENDING'`,
+  `dueDate` omitted.
 
 ### Roles — `src/default-role.ts`
-Add app-role grants: **read** `Milestone Template` + `Milestone Template
-Line`; **read + create** `Payment Milestone`. (Read of the Opportunity
-already granted by M4.)
+This SDK has **no separate create grant** — create is covered by
+`canUpdateObjectRecords` (documented in `default-role.ts`). The seed
+*creates* template records, so all three objects need **read + update**:
+`Milestone Template`, `Milestone Template Line`, and `Payment Milestone`
+(each `canReadObjectRecords: true` + `canUpdateObjectRecords: true`). Read of
+the Opportunity is already granted by M4.
 
 ### Seed — `seed/m3-milestone-templates.json` + `docs/m3-default-milestone-templates.md`
-The two confirmed templates and their lines. Loaded by a **post-install
-seed hook** `src/logic-functions/seed-milestone-templates.ts` (mirror
-`seed-call-policy`): idempotent — create each template + lines only if a
-template of that name/type doesn't already exist. Doc records the schedules
-as working defaults pending further owner input on the other project types.
+The two confirmed templates and their lines. **The SDK allows only one
+post-install function per app** (`seed-call-policy.ts` says so — all seeders
+live in that one handler). So **do not add a new post-install file**; fold a
+`countMilestoneTemplates === 0 → create templates + lines` block into the
+existing post-install seeder in `src/logic-functions/seed-call-policy.ts`,
+using the same idempotent countX→create pattern as the Rate Card / Scope
+Template seeders. The seed JSON must store project type as the **enum value**
+(`FULL_HOME_INTERIOR`, `RENTAL_MAKEOVER`), not the label, or the `eq` match
+never hits and everything falls to default. Doc records the schedules as
+working defaults pending owner input on the other project types.
 
 ## What's left to the builder
 
-1. **Stage gate** — WON only vs WON+EXECUTION (lean WON only).
-2. **Won-value field** — confirm the exact Opportunity field M4/KPI treats
-   as booked value; read via money composite.
-3. **Opportunity→template link** — `auto-plan` supports an explicit
-   `planTemplateId`; there is no explicit milestone-template link field on
-   Opportunity, so selection is by project type → default only (no explicit
-   override). Confirm no such field exists; if one is wanted later it's a
-   separate add.
-4. **Relation field name** for linking Payment Milestone → Opportunity on
-   create (read `payment-milestone-opportunity.field.ts`).
-5. **Existing Payment Milestone view** — confirm the nav item renders a
-   usable list; add a simple TABLE view only if none exists.
-6. Idiomatic genql query shapes for the new client reads (follow
-   `project-client` / `kpi-client`).
+All of the original open items were resolved by the builder check (below)
+and folded into the design above. Resolved: stage gate = WON+EXECUTION;
+Won-value field = `wonValue`; no Opportunity→template override link exists
+(projectType→default only); link via `opportunityId` FK in create `data`;
+no new view needed (the OBJECT nav item renders the default index); default
+template = active `FULL_HOME_INTERIOR`.
+
+Remaining builder judgement (none change behaviour, settle idiomatically):
+
+1. Exact genql query/mutation shapes for the new client reads and the create
+   (follow `project-client` / `kpi-client` / `quote-draft-on-visit`).
+2. Whether to literally call `quote-pricing.ts`'s `paymentMilestones()` or
+   lift its last-absorbs reconciliation into `milestone-compose` — reuse is
+   preferred; either way the amounts must match it.
 
 ## Review focus (inputs the tests must pin)
 
@@ -220,10 +258,12 @@ as working defaults pending further owner input on the other project types.
 3. **No matching template** — unmapped/blank project type falls back to the
    active default; no template at all → skip + warn, never partial/empty
    creation.
-4. **Non-Won stages** — an Opportunity edited while in NEW_LEAD/EXECUTION/
-   LOST does not get milestones (stage gate).
-5. **Zero / null Won value** — compose produces 0-amount milestones (or the
-   function skips with a warning); it must not throw or write NaN amounts.
+4. **Non-Won stages** — an Opportunity edited while in NEW_LEAD / LOST /
+   etc. does not get milestones (stage gate is WON or EXECUTION only).
+5. **Zero / null Won value** — the function **skips** (creates nothing) when
+   `wonValue` is null/≤0, so a later update that fills it re-fires and
+   creates correct amounts; it must never write ₹0 or NaN milestones that
+   the idempotency guard would then freeze.
 
 ## Test plan (TDD, unit)
 
@@ -235,8 +275,9 @@ as working defaults pending further owner input on the other project types.
 - composeMilestones: sorts by sequence; null-% line → amount 0, status
   PENDING.
 - composeMilestones: Rental 50/50 on ₹4,00,000 → 2,00,000 / 2,00,000.
-- shouldCreateMilestones: WON+0 → true; WON+2 → false; EXECUTION+0 → false;
-  NEW_LEAD+0 → false.
+- shouldCreateMilestones: WON + 0 existing + wonValue>0 → true;
+  EXECUTION + 0 + wonValue>0 → true; WON + 2 existing → false;
+  WON + 0 + wonValue null/0 → false; NEW_LEAD/LOST + 0 → false.
 
 Live verification (after apply, like the report engine): a temporary Won on
 a test Opportunity creates the expected milestones; a second Won edit does
@@ -248,9 +289,12 @@ not duplicate; cleanup.
 - Create: `src/logic-functions/lib/milestone-compose.ts`
 - Create: `src/logic-functions/lib/milestone-compose.test.ts`
 - Create: `src/logic-functions/lib/milestone-client.ts`
-- Create: `src/logic-functions/seed-milestone-templates.ts`
 - Create: `seed/m3-milestone-templates.json`
 - Create: `docs/m3-default-milestone-templates.md`
+- Modify: `src/logic-functions/seed-call-policy.ts` (add the milestone-template
+  seed block to the single post-install handler — no new post-install file)
 - Modify: `src/constants/m4-automation-identifiers.ts` (new fn UID)
-- Modify: `src/default-role.ts` (grants)
-- (Maybe) Create: `src/views/payment-milestones.view.ts` if no list view exists
+- Modify: `src/default-role.ts` (read+update grants ×3)
+
+(No new view: the Payment Milestone OBJECT nav item already renders Twenty's
+default index table.)
