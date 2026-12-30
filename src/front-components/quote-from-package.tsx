@@ -234,6 +234,10 @@ const QuoteFromPackageButton = () => {
             </select>
           </div>
 
+          <div style={{ fontSize: '11px', color: '#8A8A8A', lineHeight: 1.3 }}>
+            Note: generating sets this opportunity&apos;s finish tier.
+          </div>
+
           <button
             type="button"
             onClick={onGenerate}
