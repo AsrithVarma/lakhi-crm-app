@@ -73,7 +73,13 @@ export default defineLogicFunction({
         return { skipped: decision.reason };
       }
 
-      const data: Record<string, unknown> = { lakhiStage: decision.toStage };
+      const data: Record<string, unknown> = {
+        lakhiStage: decision.toStage,
+        // Stamp the won date so the KPI engine can attribute revenue/wins to a
+        // period. promote only fires when the opp was not already decided, so
+        // this never overwrites an earlier win date.
+        wonAt: new Date().toISOString(),
+      };
       if (decision.wonValueInr != null) {
         data.wonValue = inrToMoney(decision.wonValueInr);
       }
