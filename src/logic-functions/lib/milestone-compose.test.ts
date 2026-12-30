@@ -31,6 +31,17 @@ describe('composeMilestones', () => {
     expect(r.map((m) => m.amountInr)).toEqual([200_000, 200_000]);
   });
 
+  it('clamps a negative last-line amount to zero when template percentages exceed 100', () => {
+    const over: MilestoneTemplateLineInput[] = [
+      { name: 'A', percentage: 60, trigger: null, sequence: 0 },
+      { name: 'B', percentage: 60, trigger: null, sequence: 1 },
+      { name: 'C', percentage: 30, trigger: null, sequence: 2 },
+    ];
+    const r = composeMilestones(over, 100_000);
+    expect(r.map((m) => m.amountInr)).toEqual([60_000, 60_000, 0]);
+    expect(r.every((m) => m.amountInr >= 0)).toBe(true);
+  });
+
   it('sorts by sequence (nulls last) and treats a null percentage as 0', () => {
     const lines: MilestoneTemplateLineInput[] = [
       { name: 'B', percentage: 60, trigger: null, sequence: 1 },

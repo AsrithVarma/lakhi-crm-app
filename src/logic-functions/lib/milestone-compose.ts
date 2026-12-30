@@ -38,7 +38,9 @@ export const composeMilestones = (
   return sorted.map((line, i) => ({
     name: line.name,
     percentage: line.percentage ?? 0,
-    amountInr: stages[i].amount,
+    // A misconfigured template whose percentages exceed 100 drives the
+    // last (remainder-absorbing) line negative; never emit a negative amount.
+    amountInr: Math.max(0, stages[i].amount),
     trigger: line.trigger,
     sequence: line.sequence ?? i,
     status: 'PENDING',
