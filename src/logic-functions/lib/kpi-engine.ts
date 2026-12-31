@@ -92,6 +92,22 @@ export function monthPeriod(iso: string): Period {
   };
 }
 
+/** The Mon-Sun IST week containing `iso`, label e.g. "Week of 28 Dec 2026". */
+export function weekPeriod(iso: string): Period {
+  const { y, m, day } = istParts(iso);
+  // getUTCDay: 0=Sun..6=Sat; convert to Mon=0..Sun=6.
+  const dow = new Date(Date.UTC(y, m, day)).getUTCDay();
+  const mondayOffset = (dow + 6) % 7;
+  const start = istMidnightIso(y, m, day - mondayOffset);
+  const end = istMidnightIso(y, m, day - mondayOffset + 7);
+  const mon = istParts(start);
+  return {
+    label: `Week of ${mon.day} ${MONTHS[mon.m]} ${mon.y}`,
+    start,
+    end,
+  };
+}
+
 /** True when `iso` is a valid instant within [p.start, p.end). Null -> false. */
 export function inPeriod(iso: string | null, p: Period): boolean {
   if (!iso) return false;

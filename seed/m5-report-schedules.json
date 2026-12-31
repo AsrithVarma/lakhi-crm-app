@@ -1,0 +1,7 @@
+{
+  "_comment": "M5 default Report Schedules (deferred-work #11). One row per report kind. 'enabled' toggles the cron no-op/run; 'recipientRole' records who the report is for (in-CRM delivery — the Reports view). Loaded by seed/manual entry. See docs/m5-default-report-schedules.md.",
+  "reportSchedules": [
+    { "name": "Weekly Owner Report", "reportKind": "WEEKLY_OWNER", "enabled": true, "recipientRole": "Owner", "notes": "Monday digest: goals vs pace, pipeline, delayed/at-risk, follow-ups due." },
+    { "name": "Monthly Owner Report", "reportKind": "MONTHLY_OWNER", "enabled": true, "recipientRole": "Owner", "notes": "1st-of-month summary of the month just ended: KPIs, goal progress, wins. Finance sections pending M3." }
+  ]
+}

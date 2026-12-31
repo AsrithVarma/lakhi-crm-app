@@ -21,9 +21,9 @@ export type GoalRow = {
 };
 
 /** Read every node of a connection, following cursors (scalar node only). */
-async function pageAll(
+export async function pageAll(
   client: GenqlClient,
-  root: 'opportunities' | 'quotes' | 'goals',
+  root: string,
   node: Record<string, unknown>,
 ): Promise<any[]> {
   const out: any[] = [];
