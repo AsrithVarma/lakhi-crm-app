@@ -56,9 +56,9 @@ describe('buildDefaultPackages', () => {
     }
   });
 
-  it('flags every package as an unconfirmed working default in the internal description', () => {
+  it('marks every package as an owner-approved default in the internal description', () => {
     for (const p of packages) {
-      expect(p.description).toContain('Working default — confirm');
+      expect(p.description).toContain('Owner-approved default');
     }
   });
 

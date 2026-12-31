@@ -1,5 +1,5 @@
 /**
- * Phase 2 — starter Packages: working defaults, NOT owner-confirmed.
+ * Phase 2 — starter Packages: owner-approved defaults (signed off 2026-12-30), editable in-app.
  *
  * Packages are DATA: these are seeded once when no Package exists and are edited
  * in-app afterwards. Room-wise areas are estimates sized against the woodwork
@@ -42,7 +42,7 @@ export interface DefaultPackage {
   lines: DefaultPackageLine[];
 }
 
-const WORKING_DEFAULT = 'Working default — confirm pricing/scope with owner before using in customer quotes.';
+const APPROVED_DEFAULT = 'Owner-approved default (signed off 2026-12-30); edit in-app per project.';
 
 type LineSpec = Omit<DefaultPackageLine, 'sequence'>;
 
@@ -90,7 +90,7 @@ const fullHome = (name: string, tier: RateTier, summary: string, lines: LineSpec
   projectType: PackageProjectType.FULL_HOME_INTERIOR,
   fixedPriceInr: null,
   paymentSplit: null,
-  description: WORKING_DEFAULT,
+  description: APPROVED_DEFAULT,
   scopeSummary: summary,
   lines: lines.map((line, i) => ({ ...line, sequence: i + 1 })),
 });
@@ -158,7 +158,7 @@ export function buildDefaultPackages(): DefaultPackage[] {
       projectType: PackageProjectType.RENTAL_MAKEOVER,
       fixedPriceInr: 350000,
       paymentSplit: '50/50',
-      description: WORKING_DEFAULT,
+      description: APPROVED_DEFAULT,
       scopeSummary: 'Essential storage, painting and basic finishing for a rental home.',
       lines: [],
     },
