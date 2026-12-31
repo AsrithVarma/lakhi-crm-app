@@ -1,8 +1,8 @@
 /**
  * Post-install hook: seed the default Lakhi Settings DATA so the automations have
  * rules to read — the Call Policy (M1), Project Plan Templates + Health Policy
- * (M4), the Rate Card working defaults (M2) and the payment Milestone Templates
- * (M3). The SDK allows only one
+ * (M4), the Rate Card (M2), Scope Template, Package and payment Milestone Template
+ * (M3) working defaults. The SDK allows only one
  * post-install function per app, so all seeders live here.
  * Idempotent — each only seeds when its records are missing, so it is safe on
  * re-install and version upgrades. Values are the questionnaire working defaults;
@@ -20,14 +20,18 @@ import {
   createProjectHealthPolicy,
 } from 'src/logic-functions/lib/project-health-client';
 import {
+  countPackages,
   countQuotePricingSettings,
   countRateCardItems,
   countScopeTemplates,
+  createPackage,
+  createPackageLine,
   createQuotePricingSettings,
   createRateCardItem,
   createScopeTemplate,
   inrToMoney,
 } from 'src/logic-functions/lib/quote-client';
+import { buildDefaultPackages } from 'src/logic-functions/lib/package-defaults';
 import { buildReferenceRateCardItems } from 'src/logic-functions/lib/rate-card-defaults';
 import { buildDefaultScopeTemplates } from 'src/logic-functions/lib/scope-template-defaults';
 
@@ -202,6 +206,18 @@ export default definePostInstallLogicFunction({
       milestoneTemplatesSeeded = await seedMilestoneTemplates(client);
     }
 
+    // Phase 2 — starter Packages and their lines (working defaults).
+    let packagesSeeded = 0;
+    const existingPackages = await countPackages(client);
+    if (existingPackages === 0) {
+      for (const pkg of buildDefaultPackages()) {
+        const id = await createPackage(client, pkg);
+        if (!id) continue;
+        for (const line of pkg.lines) await createPackageLine(client, id, line);
+        packagesSeeded += 1;
+      }
+    }
+
     return {
       callPolicy: existingPolicies === 0 ? { seeded: true, callPolicyId } : { seeded: false },
       projectPlans: plans,
@@ -211,6 +227,7 @@ export default definePostInstallLogicFunction({
       scopeTemplates: existingScopeTemplates === 0 ? { seeded: true, count: scopeTemplatesSeeded } : { seeded: false },
       milestoneTemplates:
         existingMilestoneTemplates === 0 ? { seeded: true, ...milestoneTemplatesSeeded } : { seeded: false },
+      packages: existingPackages === 0 ? { seeded: true, count: packagesSeeded } : { seeded: false },
     };
   },
 });

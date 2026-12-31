@@ -9,8 +9,12 @@
  */
 
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
+import type { PackageLike, PackageLineLike } from 'src/logic-functions/lib/package-quote';
+import type { DefaultPackage, DefaultPackageLine } from 'src/logic-functions/lib/package-defaults';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
 import { NEUTRAL_PRICING_RULES, type PricingRules } from 'src/logic-functions/lib/quote-pricing';
+import type { QuoteRow } from 'src/logic-functions/lib/quote-source';
+import type { QuoteSource } from 'src/constants/m2-quote-identifiers';
 
 type GenqlClient = ReturnType<typeof appClient>;
 
@@ -205,7 +209,31 @@ export async function countQuotesForOpportunity(client: GenqlClient, opportunity
   return res?.quotes?.edges?.length ?? 0;
 }
 
-export async function createQuote(client: GenqlClient, data: Record<string, unknown>): Promise<string | null> {
+/** Status + source of the quotes on an opportunity (scalar-only, app-role safe). */
+export async function listQuotesForOpportunity(client: GenqlClient, opportunityId: string): Promise<QuoteRow[]> {
+  const res = await client.query({
+    quotes: {
+      __args: { filter: { opportunityId: { eq: opportunityId } }, first: 200 },
+      edges: { node: { id: true, status: true, source: true } },
+    },
+  });
+  const edges = res?.quotes?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({ id: String(n.id), status: n.status ?? null, source: n.source ?? null }));
+}
+
+/** Move a quote to another status (used to retire a superseded provisional draft). */
+export async function updateQuoteStatus(client: GenqlClient, quoteId: string, status: string): Promise<void> {
+  await client.mutation({ updateQuote: { __args: { id: quoteId, data: { status } }, id: true } });
+}
+
+/** `source` is optional: when omitted the Quote object's default (Manual) applies. */
+export async function createQuote(
+  client: GenqlClient,
+  data: Record<string, unknown> & { source?: QuoteSource },
+): Promise<string | null> {
   const res = await client.mutation({ createQuote: { __args: { data }, id: true } });
   return res?.createQuote?.id ?? null;
 }
@@ -301,6 +329,7 @@ export type QuoteForDocument = {
   createdAt: string | null;
   opportunityId: string | null;
   grandTotalInr: number | null;
+  paymentSplit?: string;
 };
 
 /** Read a quote's header/total fields for the branded document (scalar-only). */
@@ -318,6 +347,7 @@ export async function getQuoteForDocument(client: GenqlClient, id: string): Prom
           createdAt: true,
           opportunityId: true,
           grandTotal: { amountMicros: true, currencyCode: true },
+          paymentSplit: true,
         },
       },
     },
@@ -333,6 +363,7 @@ export async function getQuoteForDocument(client: GenqlClient, id: string): Prom
     createdAt: q.createdAt ?? null,
     opportunityId: q.opportunityId ?? null,
     grandTotalInr: moneyToInr(q.grandTotal),
+    paymentSplit: q.paymentSplit ?? undefined,
   };
 }
 
@@ -578,4 +609,169 @@ export async function createScopeTemplate(
 ): Promise<string | null> {
   const res = await client.mutation({ createScopeTemplate: { __args: { data }, id: true } });
   return res?.createScopeTemplate?.id ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Package + Package Line (generate a quote from a package)                   */
+/* -------------------------------------------------------------------------- */
+
+export type PackageRecord = PackageLike & {
+  id: string;
+  tier: string | null;
+  scopeSummary: string | null;
+  isActive: boolean;
+  projectType: string | null;
+};
+
+/** Any Package record exists? (seed-only-if-empty guard). */
+export async function countPackages(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    packages: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.packages?.edges?.length ?? 0;
+}
+
+/** Create one active Package (used by the post-install seed). */
+export async function createPackage(client: GenqlClient, pkg: DefaultPackage): Promise<string | null> {
+  const { fixedPriceInr, lines: _lines, ...fields } = pkg;
+  const data: Record<string, unknown> = { ...fields, isActive: true };
+  if (fixedPriceInr != null) data.fixedPrice = inrToMoney(fixedPriceInr);
+  const res = await client.mutation({ createPackage: { __args: { data }, id: true } });
+  return res?.createPackage?.id ?? null;
+}
+
+/** Create one Package Line under a package (used by the post-install seed). */
+export async function createPackageLine(
+  client: GenqlClient,
+  packageId: string,
+  line: DefaultPackageLine,
+): Promise<string | null> {
+  const res = await client.mutation({
+    createPackageLine: { __args: { data: { ...line, packageId } }, id: true },
+  });
+  return res?.createPackageLine?.id ?? null;
+}
+
+export async function getPackage(client: GenqlClient, packageId: string): Promise<PackageRecord | null> {
+  const res = await client.query({
+    packages: {
+      __args: { filter: { id: { eq: packageId } }, first: 1 },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          tier: true,
+          kind: true,
+          fixedPrice: { amountMicros: true, currencyCode: true },
+          scopeSummary: true,
+          paymentSplit: true,
+          isActive: true,
+          projectType: true,
+        },
+      },
+    },
+  });
+  const p = res?.packages?.edges?.[0]?.node;
+  if (!p?.id) return null;
+  return {
+    id: String(p.id),
+    name: p.name ?? '',
+    tier: p.tier ?? null,
+    // An unset kind is treated as fixed, so it needs a price to be quoted.
+    kind: p.kind === 'SCOPE' ? 'SCOPE' : 'FIXED',
+    fixedPriceInr: moneyToInr(p.fixedPrice),
+    scopeSummary: p.scopeSummary ?? null,
+    paymentSplit: p.paymentSplit ?? null,
+    isActive: p.isActive === true,
+    projectType: p.projectType ?? null,
+  };
+}
+
+/** A package's lines in sequence order (scalar FK filter). */
+export async function getPackageLines(client: GenqlClient, packageId: string): Promise<PackageLineLike[]> {
+  const res = await client.query({
+    packageLines: {
+      __args: {
+        filter: { packageId: { eq: packageId } },
+        orderBy: [{ sequence: 'AscNullsLast' }],
+        first: 200,
+      },
+      edges: {
+        node: {
+          id: true,
+          name: true,
+          category: true,
+          pricingMode: true,
+          defaultAreaSqft: true,
+          defaultQty: true,
+          unitRate: { amountMicros: true, currencyCode: true },
+          amount: { amountMicros: true, currencyCode: true },
+          room: true,
+          sequence: true,
+        },
+      },
+    },
+  });
+  const edges = res?.packageLines?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({
+      name: n.name ?? undefined,
+      category: n.category ?? undefined,
+      pricingMode: n.pricingMode ?? undefined,
+      defaultAreaSqft: n.defaultAreaSqft ?? null,
+      defaultQty: n.defaultQty ?? null,
+      unitRateInr: moneyToInr(n.unitRate),
+      amountInr: moneyToInr(n.amount),
+      room: n.room ?? null,
+      sequence: n.sequence ?? null,
+    }));
+}
+
+export type ActivePackage = {
+  id: string;
+  name: string;
+  tier: string | null;
+  kind: string | null;
+  projectType: string | null;
+  isActive: boolean;
+};
+
+/** Active packages for the picker, optionally narrowed to one project type. */
+export async function getActivePackages(
+  client: GenqlClient,
+  projectType?: string | null,
+): Promise<ActivePackage[]> {
+  const res = await client.query({
+    packages: {
+      __args: {
+        filter: { isActive: { eq: true }, ...(projectType ? { projectType: { eq: projectType } } : {}) },
+        first: 200,
+      },
+      edges: { node: { id: true, name: true, tier: true, kind: true, projectType: true, isActive: true } },
+    },
+  });
+  const edges = res?.packages?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({
+      id: String(n.id),
+      name: n.name ?? '',
+      tier: n.tier ?? null,
+      kind: n.kind ?? null,
+      projectType: n.projectType ?? null,
+      isActive: n.isActive === true,
+    }));
+}
+
+export async function updateOpportunityFinishTier(
+  client: GenqlClient,
+  opportunityId: string,
+  tier: string,
+): Promise<void> {
+  await client.mutation({
+    updateOpportunity: { __args: { id: opportunityId, data: { finishTier: tier } }, id: true },
+  });
 }

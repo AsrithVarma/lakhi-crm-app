@@ -20,6 +20,7 @@ import {
   LAKHI_PINK,
 } from 'src/constants/brand';
 import { LAKHI_LOGO_DATA_URI } from 'src/constants/lakhi-logo-data';
+import { round2, type PaymentSplit } from 'src/logic-functions/lib/quote-pricing';
 
 export type QuoteDocLine = {
   description: string;
@@ -166,7 +167,7 @@ export const DEFAULT_WARRANTY =
  * above (not a pricing number): it mirrors the split the auto-draft references
  * (10 / 50 / 35 / 5). Edit here, or pass a different split to buildPaymentStages.
  */
-export const DEFAULT_PAYMENT_SPLIT: { label: string; percent: number }[] = [
+export const DEFAULT_PAYMENT_SPLIT: PaymentSplit = [
   { label: 'Advance / booking confirmation', percent: 10 },
   { label: 'On material procurement', percent: 50 },
   { label: 'During execution', percent: 35 },
@@ -179,7 +180,7 @@ export const DEFAULT_PAYMENT_SPLIT: { label: string; percent: number }[] = [
  */
 export const buildPaymentStages = (
   grandTotal: number,
-  split: { label: string; percent: number }[] = DEFAULT_PAYMENT_SPLIT,
+  split: PaymentSplit = DEFAULT_PAYMENT_SPLIT,
 ): PaymentStage[] => {
   const total = Math.round(grandTotal);
   let allocated = 0;
@@ -188,6 +189,29 @@ export const buildPaymentStages = (
     allocated += amount;
     return { label: s.label, percent: s.percent, amount };
   });
+};
+
+/**
+ * Charge rows that make the document foot. When the stored grand total already
+ * equals the line sum (e.g. a FIXED package) there is nothing to reconcile, so
+ * no rows are shown even if a flat charge is configured. Otherwise: the active
+ * flat charge plus whatever rounding/floor remains as a single adjustment.
+ */
+export const buildDocumentCharges = ({
+  grandTotal,
+  woodworkTotal,
+  servicesTotal,
+  flat,
+}: {
+  grandTotal: number;
+  woodworkTotal: number;
+  servicesTotal: number;
+  flat: { amount: number; label: string } | null;
+}): QuoteDocument['charges'] => {
+  if (round2(grandTotal - woodworkTotal - servicesTotal) === 0) return null;
+  const flatCharge = flat?.amount ?? 0;
+  const adjustment = round2(grandTotal - woodworkTotal - servicesTotal - flatCharge);
+  return { flatCharge, flatChargeLabel: flat?.label?.trim() || 'Additional charges', adjustment };
 };
 
 /* -------------------------------------------------------------------------- */
