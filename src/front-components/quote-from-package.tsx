@@ -100,9 +100,11 @@ const errorMessageFor = (err: unknown): string => {
 // already saved, so say so before the user retries. 4xx means nothing was written.
 const measuredErrorMessageFor = (err: unknown): string => {
   const rejected = err instanceof RestApiClientError && err.status !== undefined && err.status < 500;
-  return rejected
-    ? errorMessageFor(err)
-    : `${errorMessageFor(err)} A partial draft may have been saved; check Quotes before retrying.`;
+  if (rejected) return errorMessageFor(err);
+  // Server error bodies often lack end punctuation, so add it before the next sentence.
+  const message = errorMessageFor(err).trim();
+  const sentence = /[.!?]$/.test(message) ? message : `${message}.`;
+  return `${sentence} A partial draft may have been saved; check Quotes before retrying.`;
 };
 
 const buttonStyle = (disabled: boolean): CSSProperties => ({
@@ -141,13 +143,19 @@ const QuoteNotice = ({ quoteId, message }: { quoteId: string; message: string })
   </div>
 );
 
+const lineNoun = (count: number | undefined): string => (count === 1 ? 'line' : 'lines');
+
 const measuredMessage = (result: Extract<MeasuredResult, { quoteId: string }>): string => {
   if (result.kind === 'incomplete') {
     const of = result.linesExpected === undefined ? '' : ` of ${result.linesExpected}`;
-    return `Draft quote is incomplete: only ${result.linesCreated}${of} lines were saved. Do not send it.`;
+    // In "X of Y lines" the noun agrees with Y; the verb agrees with X.
+    const noun = lineNoun(result.linesExpected ?? result.linesCreated);
+    const verb = result.linesCreated === 1 ? 'was' : 'were';
+    return `Draft quote is incomplete: only ${result.linesCreated}${of} ${noun} ${verb} saved. Do not send it.`;
   }
-  const unpriced = result.unpricedCount > 0 ? ` ${result.unpricedCount} still need a rate.` : '';
-  return `Draft quote created with ${result.linesCreated} lines.${unpriced}`;
+  const needs = result.unpricedCount === 1 ? 'needs' : 'need';
+  const unpriced = result.unpricedCount > 0 ? ` ${result.unpricedCount} still ${needs} a rate.` : '';
+  return `Draft quote created with ${result.linesCreated} ${lineNoun(result.linesCreated)}.${unpriced}`;
 };
 
 const QuoteFromPackageButton = () => {
