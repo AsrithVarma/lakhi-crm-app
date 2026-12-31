@@ -9,6 +9,7 @@
  */
 
 import type { appClient } from 'src/logic-functions/lib/twenty-client';
+import type { VisitRow } from 'src/logic-functions/lib/measured-quote';
 import type { PackageLike, PackageLineLike } from 'src/logic-functions/lib/package-quote';
 import type { DefaultPackage, DefaultPackageLine } from 'src/logic-functions/lib/package-defaults';
 import type { MeasurementLike, RateCardLike } from 'src/logic-functions/lib/quote-draft';
@@ -54,6 +55,26 @@ export async function getSiteVisit(client: GenqlClient, id: string): Promise<Sit
   const v = res?.siteVisits?.edges?.[0]?.node;
   if (!v?.id) return null;
   return { id: String(v.id), status: v.status ?? null, opportunityId: v.opportunityId ?? null };
+}
+
+/** All site visits on an opportunity (scalar FK filter); the caller picks which one to use. */
+export async function getSiteVisitsForOpportunity(client: GenqlClient, opportunityId: string): Promise<VisitRow[]> {
+  const res = await client.query({
+    siteVisits: {
+      __args: { filter: { opportunityId: { eq: opportunityId } }, first: 200 },
+      edges: { node: { id: true, status: true, visitDate: true, createdAt: true } },
+    },
+  });
+  const edges = res?.siteVisits?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({
+      id: String(n.id),
+      status: n.status ?? null,
+      visitDate: n.visitDate ?? null,
+      createdAt: n.createdAt ?? null,
+    }));
 }
 
 export async function getMeasurementsForVisit(client: GenqlClient, siteVisitId: string): Promise<MeasurementLike[]> {
@@ -222,6 +243,24 @@ export async function listQuotesForOpportunity(client: GenqlClient, opportunityI
     .map((e: any) => e?.node)
     .filter((n: any) => n?.id)
     .map((n: any) => ({ id: String(n.id), status: n.status ?? null, source: n.source ?? null }));
+}
+
+/** Versions of the quotes on an opportunity (used to number the next one). */
+export async function getQuoteVersionsForOpportunity(
+  client: GenqlClient,
+  opportunityId: string,
+): Promise<{ version: number | null }[]> {
+  const res = await client.query({
+    quotes: {
+      __args: { filter: { opportunityId: { eq: opportunityId } }, first: 200 },
+      edges: { node: { id: true, version: true } },
+    },
+  });
+  const edges = res?.quotes?.edges ?? [];
+  return edges
+    .map((e: any) => e?.node)
+    .filter((n: any) => n?.id)
+    .map((n: any) => ({ version: n.version ?? null }));
 }
 
 /** Move a quote to another status (used to retire a superseded provisional draft). */

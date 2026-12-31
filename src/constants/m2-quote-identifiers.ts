@@ -194,6 +194,13 @@ export const QUOTE_FROM_PACKAGE_ROLE_UIDS: readonly string[] = [
 ];
 
 /* ----------------------------------------------------------------------------
+ * Generate a quote from the latest completed site visit's measurements
+ * (authenticated POST route; same role gate as the package generator).
+ * -------------------------------------------------------------------------- */
+export const QUOTE_FROM_MEASUREMENTS_ROUTE = '/quote-from-measurements';
+export const QUOTE_FROM_MEASUREMENTS_ROUTE_LOGIC_FUNCTION_UID = '096fa469-5b2f-4aab-a12c-1df83063e6ec';
+
+/* ----------------------------------------------------------------------------
  * Active-packages listing route + the Opportunity record-page front component
  * (Phase 2, Task 5). The front component reads the current opportunity id, lists
  * active packages via this GET route, and POSTs the role-gated generate route

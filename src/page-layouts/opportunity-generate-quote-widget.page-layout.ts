@@ -24,7 +24,7 @@ import {
  */
 export default definePageLayoutWidget({
   universalIdentifier: QUOTE_FROM_PACKAGE_WIDGET_UID,
-  title: 'Generate quote from package',
+  title: 'Generate quote',
   type: WidgetType.FRONT_COMPONENT,
   pageLayoutTabUniversalIdentifier:
     STANDARD_PAGE_LAYOUT.opportunityRecordPage.tabs.home.universalIdentifier,
