@@ -24,3 +24,6 @@ export const OVERDUE_TASKS_DAILY_LOGIC_FUNCTION_UID = '46bbd80e-d9c3-49f6-ad37-9
 // Default plan templates are seeded on install by the single post-install
 // function (seed-call-policy -> seedDefaultProjectPlans), so no separate
 // seeder UID is needed here. The plan content itself stays editable in-app.
+
+/** Payment milestones on Won — materialises the payment schedule from the Milestone Template. */
+export const CREATE_MILESTONES_ON_WON_LOGIC_FUNCTION_UID = '0707c2ef-45cb-4a89-a0ab-b5bc4b570e23';
