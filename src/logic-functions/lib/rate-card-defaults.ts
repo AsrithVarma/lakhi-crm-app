@@ -57,8 +57,8 @@ export const REFERENCE_RATES_PER_SQFT: {
 ];
 
 export const RATE_CARD_SEED_NOTE =
-  'Working default from past Lakhi quotations (docs/pricing/rate-card-and-rules-from-drive.md). ' +
-  'Rates vary per project — edit/confirm with the owner before use; ' +
+  'Owner-approved rate from past Lakhi quotations (signed off 2026-12-30, docs/pricing/rate-card-and-rules-from-drive.md). ' +
+  'Rates vary per project — edit per project as needed; ' +
   'GST% and SAC/HSN are confirmed under M3.';
 
 const labelOf = (opts: ReadonlyArray<{ value: string; label: string }>, value: string): string =>

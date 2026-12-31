@@ -34,10 +34,12 @@ import {
   getQuoteLineItemsForDocument,
   getScopeTemplateForProjectType,
 } from 'src/logic-functions/lib/quote-client';
-import { round2 } from 'src/logic-functions/lib/quote-pricing';
+import { parsePaymentSplit } from 'src/logic-functions/lib/package-quote';
 import {
+  buildDocumentCharges,
   buildPaymentStages,
   buildQuoteHtml,
+  DEFAULT_PAYMENT_SPLIT,
   draftLinesToDocSections,
   type QuoteDocument,
 } from 'src/logic-functions/lib/quote-document';
@@ -131,16 +133,7 @@ export default defineLogicFunction({
         .reduce((t, s) => t + s.subtotal, 0);
       const grandTotal = quote.grandTotalInr ?? woodworkTotal + servicesTotal;
 
-      // Reconcile the stored grand total back to the displayed line totals so the
-      // document always foots: show the active flat charge (labelled) and whatever
-      // rounding/floor remains as a single adjustment. Neutral rules → flat 0 and
-      // adjustment 0 (grandTotal === line sum) → no rows, unchanged from before.
-      const flatCharge = flat?.amount ?? 0;
-      const adjustment = round2(grandTotal - woodworkTotal - servicesTotal - flatCharge);
-      const charges =
-        flatCharge !== 0 || adjustment !== 0
-          ? { flatCharge, flatChargeLabel: flat?.label?.trim() || 'Additional charges', adjustment }
-          : null;
+      const charges = buildDocumentCharges({ grandTotal, woodworkTotal, servicesTotal, flat });
 
       const doc: QuoteDocument = {
         header: {
@@ -156,7 +149,11 @@ export default defineLogicFunction({
         servicesTotal,
         grandTotal,
         charges,
-        paymentStages: buildPaymentStages(grandTotal),
+        // Document stage labels are the fallback, so blank/standard splits read as before.
+        paymentStages: buildPaymentStages(
+          grandTotal,
+          parsePaymentSplit(quote.paymentSplit, DEFAULT_PAYMENT_SPLIT),
+        ),
         scope,
         notes: quote.notes,
       };

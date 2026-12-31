@@ -4,6 +4,7 @@
  * once and never reused (see CLAUDE.md). Money in INR. Rate card, packages,
  * discount limits and T&C are editable in-app by Owner/Admin.
  */
+import type { QuotePricingMode } from 'src/constants/m2-quote-identifiers';
 
 type TagColor =
   | 'red' | 'ruby' | 'crimson' | 'tomato' | 'orange' | 'amber' | 'yellow' | 'lime'
@@ -114,6 +115,66 @@ export const PACKAGE_PROJECT_TYPE_OPTIONS: SelectOption[] = [
   { id: 'ef21fe60-41dc-4e58-b6e5-322f7d8f3b95', value: PackageProjectType.RENTAL_MAKEOVER, label: 'Rental makeover', position: 2, color: 'green' },
   { id: 'b6888322-e3c8-4fcb-ae6a-ec5db6daf458', value: PackageProjectType.SINGLE_ROOM, label: 'Single room', position: 3, color: 'purple' },
   { id: 'd142fb5e-f7a5-41d6-ad94-c0639da9856c', value: PackageProjectType.COMMERCIAL, label: 'Commercial', position: 4, color: 'gray' },
+];
+
+export const PACKAGE_TIER_FIELD_UID = 'c6baa7c0-e553-40b9-b64b-80a8d9352284';
+export const PACKAGE_KIND_FIELD_UID = '681ca3bf-9181-4979-801e-0bdedad03839';
+export const PACKAGE_PAYMENT_SPLIT_FIELD_UID = 'fe1a4ad6-3632-4d55-90ef-0e090ffedfcf';
+
+export enum PackageKind {
+  FIXED = 'FIXED',
+  SCOPE = 'SCOPE',
+}
+
+export const PACKAGE_KIND_OPTIONS: SelectOption[] = [
+  { id: 'd7bfa876-fc87-423f-9de2-01bc2bf2132e', value: PackageKind.FIXED, label: 'Fixed price', position: 0, color: 'green' },
+  { id: 'e9981b64-9f00-4938-9a3b-6407315a9048', value: PackageKind.SCOPE, label: 'Scope (line-priced)', position: 1, color: 'blue' },
+];
+
+// Same values as RATE_TIER_OPTIONS, but fresh option ids (ids must be unique per field).
+export const PACKAGE_TIER_OPTIONS: SelectOption[] = [
+  { id: '56fb340b-7ab6-4729-b246-1432e16ce4e9', value: RateTier.STANDARD, label: 'Standard', position: 0, color: 'gray' },
+  { id: '7b3c3e2b-6e17-4bbc-b8bb-d890a28efccb', value: RateTier.PREMIUM, label: 'Premium', position: 1, color: 'blue' },
+  { id: '6e1f63b2-638d-4597-a1fc-f0e64ebb564b', value: RateTier.LUXURY, label: 'Luxury', position: 2, color: 'purple' },
+];
+
+/* ----------------------------------------------------------------------------
+ * Package Line (new object) — one scope line inside a SCOPE-kind package.
+ * -------------------------------------------------------------------------- */
+export const PACKAGE_LINE_OBJECT_UID = 'f898d0e6-fcdc-49a1-bfb2-8d0b725901e9';
+export const PL_NAME_FIELD_UID = 'a88c757f-c280-45ed-aecb-6cd8e362f27c';
+export const PL_CATEGORY_FIELD_UID = 'ba58db92-a75c-494e-877e-68fcf93bd998';
+export const PL_PRICING_MODE_FIELD_UID = 'fa380c9b-783e-4150-80eb-5461898487b2';
+export const PL_DEFAULT_AREA_FIELD_UID = '406101b6-5681-417f-809e-ffbf27be5603';
+export const PL_DEFAULT_QTY_FIELD_UID = '58b8703d-70b3-4ebc-9bc5-e18c42dc6ef2';
+export const PL_UNIT_RATE_FIELD_UID = '3ec11be2-13a2-40b7-be4f-5cab0bf10ca8';
+export const PL_AMOUNT_FIELD_UID = '5a8e7c0d-3e28-410b-8381-d065da0c8651';
+export const PL_ROOM_FIELD_UID = 'db76eb94-f8c9-4665-a2bd-e14bcca8c742';
+export const PL_SEQUENCE_FIELD_UID = '6a7f327e-6a55-40e7-987a-09d7bf88b24c';
+export const PL_PACKAGE_FIELD_UID = 'c813dbb3-6c4c-4a5e-b2eb-871d385807e8';
+export const PACKAGE_LINES_FIELD_UID = '649c2ce0-5442-4c51-b679-3db8092a6300';
+
+export const PACKAGE_LINE_CATEGORY_OPTIONS: SelectOption[] = [
+  { id: 'b6e5db53-78aa-43f0-a68e-bc5e6448f9d0', value: RateCategory.WARDROBE, label: 'Wardrobe', position: 0, color: 'blue' },
+  { id: 'd6969899-5fc3-43a7-862f-12a4321902ee', value: RateCategory.MODULAR_KITCHEN, label: 'Modular kitchen', position: 1, color: 'orange' },
+  { id: '5562fede-1913-4f57-9aea-4071cb0857f5', value: RateCategory.TV_UNIT, label: 'TV unit', position: 2, color: 'purple' },
+  { id: '007e5df3-7921-4c08-9705-798c6230c257', value: RateCategory.POOJA_UNIT, label: 'Pooja unit', position: 3, color: 'yellow' },
+  { id: '3d4934f8-7812-4c6a-a4e7-ec70cfbbc6ec', value: RateCategory.FALSE_CEILING, label: 'False ceiling', position: 4, color: 'sky' },
+  { id: 'c78d640c-89f8-4fad-a0e2-27576aa514d5', value: RateCategory.PAINTING, label: 'Painting', position: 5, color: 'green' },
+  { id: 'a6c26258-1344-4038-ab9d-93f7c12a17da', value: RateCategory.FLOORING, label: 'Flooring', position: 6, color: 'bronze' },
+  { id: '2340ee41-061b-41ea-9bbc-66bd17d0c967', value: RateCategory.WALL_PANELING, label: 'Wall paneling', position: 7, color: 'turquoise' },
+  { id: 'dbb51b00-7a38-4d7c-9c23-28dd85bbaa3e', value: RateCategory.LOOSE_FURNITURE, label: 'Loose furniture', position: 8, color: 'pink' },
+  { id: 'b7c6f15e-588a-44bd-808b-33eccd5267cd', value: RateCategory.OTHER, label: 'Other', position: 9, color: 'gray' },
+];
+
+// Values mirror QuotePricingMode. Type-only import: m2-quote-identifiers imports
+// this module at runtime, so a value import would be a load-order cycle.
+export const PACKAGE_LINE_PRICING_MODE_OPTIONS: SelectOption[] = [
+  { id: 'bf7d5103-3757-4e08-9cfd-11bae8f4f6ac', value: 'DIMENSIONED' satisfies `${QuotePricingMode}`, label: 'Dimensioned (W × H)', position: 0, color: 'blue' },
+  { id: '0425ac20-1351-4930-8265-269e8fdb1af8', value: 'AREA' satisfies `${QuotePricingMode}`, label: 'Area (sq ft)', position: 1, color: 'green' },
+  { id: '2e0e3da0-3ba8-4ce8-85bc-31c0294ba44b', value: 'PER_UNIT' satisfies `${QuotePricingMode}`, label: 'Per unit (qty)', position: 2, color: 'orange' },
+  { id: 'e6f7b115-51aa-453e-aed9-b98b41396a50', value: 'LUMP_SUM' satisfies `${QuotePricingMode}`, label: 'Lump sum', position: 3, color: 'gray' },
+  { id: 'b2d5a34f-735f-4504-913f-83c1074c8205', value: 'AS_PER_DESIGN' satisfies `${QuotePricingMode}`, label: 'As per design', position: 4, color: 'purple' },
 ];
 
 /* ----------------------------------------------------------------------------

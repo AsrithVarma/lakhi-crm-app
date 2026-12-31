@@ -3,6 +3,8 @@ import { defineApplicationRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'tw
 import { CALL_LOG_OBJECT_UID, CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
   MEASUREMENT_OBJECT_UID,
+  PACKAGE_LINE_OBJECT_UID,
+  PACKAGE_OBJECT_UID,
   RATE_CARD_ITEM_OBJECT_UID,
   SITE_VISIT_OBJECT_UID,
 } from 'src/constants/m2-identifiers';
@@ -113,6 +115,15 @@ export default defineApplicationRole({
     },
     {
       objectUniversalIdentifier: MEASUREMENT_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    // Package + Package Line: read by the generate-quote-from-package function.
+    {
+      objectUniversalIdentifier: PACKAGE_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: PACKAGE_LINE_OBJECT_UID,
       canReadObjectRecords: true,
     },
     // Rate Card: read for pricing the auto-draft; seed the working defaults on
