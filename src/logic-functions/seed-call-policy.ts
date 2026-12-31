@@ -1,7 +1,8 @@
 /**
  * Post-install hook: seed the default Lakhi Settings DATA so the automations have
  * rules to read — the Call Policy (M1), Project Plan Templates + Health Policy
- * (M4) and the Rate Card working defaults (M2). The SDK allows only one
+ * (M4), the Rate Card (M2), Scope Template, Package and payment Milestone Template
+ * (M3) working defaults. The SDK allows only one
  * post-install function per app, so all seeders live here.
  * Idempotent — each only seeds when its records are missing, so it is safe on
  * re-install and version upgrades. Values are the questionnaire working defaults;
@@ -19,16 +20,84 @@ import {
   createProjectHealthPolicy,
 } from 'src/logic-functions/lib/project-health-client';
 import {
+  countPackages,
   countQuotePricingSettings,
   countRateCardItems,
   countScopeTemplates,
+  createPackage,
+  createPackageLine,
   createQuotePricingSettings,
   createRateCardItem,
   createScopeTemplate,
   inrToMoney,
 } from 'src/logic-functions/lib/quote-client';
+import { buildDefaultPackages } from 'src/logic-functions/lib/package-defaults';
 import { buildReferenceRateCardItems } from 'src/logic-functions/lib/rate-card-defaults';
 import { buildDefaultScopeTemplates } from 'src/logic-functions/lib/scope-template-defaults';
+
+type GenqlClient = ReturnType<typeof appClient>;
+
+/**
+ * Default payment Milestone Templates (business rule = data). Mirrors
+ * seed/m3-milestone-templates.json. Seeded once; edited in-app thereafter.
+ */
+const DEFAULT_MILESTONE_TEMPLATES = [
+  {
+    name: 'Standard project',
+    projectType: 'FULL_HOME_INTERIOR',
+    description: 'Full-home standard payment schedule',
+    isActive: true,
+    lines: [
+      { sequence: 0, name: 'Booking advance', percentage: 10, trigger: 'ON_BOOKING' },
+      { sequence: 1, name: 'Design sign-off / material order', percentage: 50, trigger: 'ON_DESIGN_SIGNOFF' },
+      { sequence: 2, name: 'After installation', percentage: 35, trigger: 'ON_INSTALLATION' },
+      { sequence: 3, name: 'At handover', percentage: 5, trigger: 'ON_HANDOVER' },
+    ],
+  },
+  {
+    name: 'Rental makeover',
+    projectType: 'RENTAL_MAKEOVER',
+    description: 'Rental makeover payment schedule',
+    isActive: true,
+    lines: [
+      { sequence: 0, name: 'Start', percentage: 50, trigger: 'ON_BOOKING' },
+      { sequence: 1, name: 'Handover', percentage: 50, trigger: 'ON_HANDOVER' },
+    ],
+  },
+] as const;
+
+/** Any Milestone Template record exists? (seed-only-if-empty guard). */
+async function countMilestoneTemplates(client: GenqlClient): Promise<number> {
+  const res = await client.query({
+    milestoneTemplates: { __args: { first: 1 }, edges: { node: { id: true } } },
+  });
+  return res?.milestoneTemplates?.edges?.length ?? 0;
+}
+
+/** Create the default Milestone Templates and their lines. */
+async function seedMilestoneTemplates(client: GenqlClient): Promise<{ templates: number; lines: number }> {
+  let templates = 0;
+  let lines = 0;
+  for (const { lines: templateLines, ...template } of DEFAULT_MILESTONE_TEMPLATES) {
+    const res = await client.mutation({
+      createMilestoneTemplate: { __args: { data: template }, id: true },
+    });
+    const templateId = res?.createMilestoneTemplate?.id;
+    if (!templateId) continue;
+    templates += 1;
+    for (const line of templateLines) {
+      const lineRes = await client.mutation({
+        createMilestoneTemplateLine: {
+          __args: { data: { ...line, milestoneTemplateId: templateId } },
+          id: true,
+        },
+      });
+      if (lineRes?.createMilestoneTemplateLine?.id) lines += 1;
+    }
+    console.log(`[seed] created Milestone Template "${template.name}"`);
+  }
+  return { templates, lines };
+}
 
 export default definePostInstallLogicFunction({
   universalIdentifier: SEED_CALL_POLICY_LOGIC_FUNCTION_UID,
@@ -129,6 +198,26 @@ export default definePostInstallLogicFunction({
       }
     }
 
+    // M3 payment Milestone Templates (owner-confirmed schedules) — seed only when
+    // none exist, so in-app edits are never clobbered or duplicated.
+    let milestoneTemplatesSeeded = { templates: 0, lines: 0 };
+    const existingMilestoneTemplates = await countMilestoneTemplates(client);
+    if (existingMilestoneTemplates === 0) {
+      milestoneTemplatesSeeded = await seedMilestoneTemplates(client);
+    }
+
+    // Phase 2 — starter Packages and their lines (working defaults).
+    let packagesSeeded = 0;
+    const existingPackages = await countPackages(client);
+    if (existingPackages === 0) {
+      for (const pkg of buildDefaultPackages()) {
+        const id = await createPackage(client, pkg);
+        if (!id) continue;
+        for (const line of pkg.lines) await createPackageLine(client, id, line);
+        packagesSeeded += 1;
+      }
+    }
+
     return {
       callPolicy: existingPolicies === 0 ? { seeded: true, callPolicyId } : { seeded: false },
       projectPlans: plans,
@@ -136,6 +225,9 @@ export default definePostInstallLogicFunction({
       rateCard: existingRateCard === 0 ? { seeded: true, count: rateCardSeeded } : { seeded: false },
       pricingSettings: existingPricingSettings === 0 ? { seeded: true, pricingSettingsId } : { seeded: false },
       scopeTemplates: existingScopeTemplates === 0 ? { seeded: true, count: scopeTemplatesSeeded } : { seeded: false },
+      milestoneTemplates:
+        existingMilestoneTemplates === 0 ? { seeded: true, ...milestoneTemplatesSeeded } : { seeded: false },
+      packages: existingPackages === 0 ? { seeded: true, count: packagesSeeded } : { seeded: false },
     };
   },
 });
