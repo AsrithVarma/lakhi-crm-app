@@ -196,3 +196,9 @@ export const ACTIVE_PACKAGES_ROUTE = '/active-packages';
 export const ACTIVE_PACKAGES_ROUTE_LOGIC_FUNCTION_UID = 'ed694d2d-fb90-4669-97db-717c40f99a1c';
 /** Front component: the Opportunity "Generate quote from package" button/picker. */
 export const QUOTE_FROM_PACKAGE_FRONT_COMPONENT_UID = '4bbafb3f-85b1-4713-bd5d-8dba588e837b';
+/**
+ * Page-layout widget that additively pins the front component onto the STANDARD
+ * Opportunity record page (its home tab) so it is visible without each user
+ * adding it from the widget picker.
+ */
+export const QUOTE_FROM_PACKAGE_WIDGET_UID = '0f834935-8b6a-4322-86e6-e70b714143b3';
