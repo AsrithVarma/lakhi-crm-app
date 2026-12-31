@@ -303,3 +303,41 @@ export async function seedDefaultProjectPlans(
   }
   return { seeded: templates > 0, templates, phases };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Idempotency: count live plan tasks                                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Count the LIVE plan tasks linked to an opportunity — the durable idempotency
+ * guard for auto-plan-on-won (replaces the old `plannedHandoverDate` flag so a
+ * full delete + re-Won repairs, while a partial delete does not re-trigger).
+ *
+ * A plan task is a Task linked to the opportunity that carries a `taskType` (the
+ * manager-escalation task has none, so it is not counted). Soft-deleted tasks are
+ * excluded by Twenty's default query behaviour. Read via TaskTarget FK scalars —
+ * the application role cannot traverse the relation (see project-health-client).
+ */
+export async function countPlanTasks(client: GenqlClient, opportunityId: string): Promise<number> {
+  const links = await client.query({
+    taskTargets: {
+      __args: { filter: { targetOpportunityId: { eq: opportunityId } }, first: 200 },
+      edges: { node: { taskId: true } },
+    },
+  });
+  const taskIds = (links?.taskTargets?.edges ?? [])
+    .map((e: any) => e?.node?.taskId)
+    .filter(Boolean)
+    .map((id: any) => String(id));
+  if (taskIds.length === 0) return 0;
+
+  const res = await client.query({
+    tasks: {
+      __args: { filter: { id: { in: taskIds } }, first: 200 },
+      edges: { node: { id: true, taskType: true } },
+    },
+  });
+  return (res?.tasks?.edges ?? [])
+    .map((e: any) => e?.node)
+    .filter((t: any) => t && t.taskType != null && t.taskType !== '').length;
+}

@@ -27,3 +27,19 @@ export const OVERDUE_TASKS_DAILY_LOGIC_FUNCTION_UID = '46bbd80e-d9c3-49f6-ad37-9
 
 /** Payment milestones on Won — materialises the payment schedule from the Milestone Template. */
 export const CREATE_MILESTONES_ON_WON_LOGIC_FUNCTION_UID = '0707c2ef-45cb-4a89-a0ab-b5bc4b570e23';
+
+/* -------------------------------------------------------------------------- */
+/* Won-automation concurrency locks (M3/M4)                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Opportunity DATE_TIME claim fields used as ATOMIC LOCKS by the Won automations
+ * to prevent duplicate child creation under rapid/concurrent Won events. Each is
+ * set (compare-and-set) while its handler creates, then cleared. Internal
+ * plumbing — not business data; see lib/won-idempotency.ts. Fresh UUID v4 each.
+ */
+export const MILESTONES_CLAIMED_AT_FIELD_UID = 'a72299c3-f0b9-4fef-8801-a0314a9a41a0';
+export const MILESTONES_CLAIMED_AT_FIELD_NAME = 'milestonesClaimedAt';
+
+export const PLAN_CLAIMED_AT_FIELD_UID = '9a10cbc7-5c2b-43a9-b50a-6b8ded9b03b7';
+export const PLAN_CLAIMED_AT_FIELD_NAME = 'planClaimedAt';
