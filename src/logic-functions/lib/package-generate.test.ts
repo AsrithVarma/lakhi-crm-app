@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PackageKind, RateTier } from 'src/constants/m2-identifiers';
+import { BUILTIN_ADMIN_ROLE_UID } from 'src/constants/m2-quote-identifiers';
 import {
   canGeneratePackageQuote,
   NO_LINES_ERROR,
@@ -93,6 +94,10 @@ describe('canGeneratePackageQuote', () => {
     expect(canGeneratePackageQuote([uid(designerRole)])).toBe(true);
     expect(canGeneratePackageQuote([uid(salesCallerRole)])).toBe(true);
     expect(canGeneratePackageQuote([uid(ownerAdminRole)])).toBe(true);
+  });
+
+  it('allows the built-in Admin role (the workspace owner)', () => {
+    expect(canGeneratePackageQuote([{ universalIdentifier: BUILTIN_ADMIN_ROLE_UID }])).toBe(true);
   });
 
   it('refuses other roles and no roles', () => {

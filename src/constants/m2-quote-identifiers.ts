@@ -178,11 +178,19 @@ export const QLI_SECTION_KIND_OPTIONS: SelectOption[] = [
  * -------------------------------------------------------------------------- */
 export const QUOTE_FROM_PACKAGE_ROUTE = '/quote-from-package';
 export const QUOTE_FROM_PACKAGE_ROUTE_LOGIC_FUNCTION_UID = '2126e485-95c0-4555-b282-4413c4edd68c';
-/** Roles allowed to call it: Designer and Sales Caller (src/roles). */
+/**
+ * Twenty's built-in "Admin" standard role (seeded UUID, `20202020-` convention).
+ * The workspace owner/primary admin holds this role and cannot be reassigned off
+ * it, so the gate honours it directly — otherwise the owner (the most likely
+ * person to generate) could never pass, even with the custom Owner / Admin role.
+ */
+export const BUILTIN_ADMIN_ROLE_UID = '20202020-02c2-43f2-b94d-cab1f2b532eb';
+/** Roles allowed to call it: Designer, Sales Caller, the custom Owner / Admin, and the built-in Admin (src/roles). */
 export const QUOTE_FROM_PACKAGE_ROLE_UIDS: readonly string[] = [
   'e341eac1-adcd-4040-9c73-749eb7925894', // Designer
   '1c75e40a-6e2c-4657-8932-5251de053481', // Sales Caller
-  '52a54c26-1763-4139-86a5-b966722f94ab', // Owner / Admin
+  '52a54c26-1763-4139-86a5-b966722f94ab', // Owner / Admin (custom app role)
+  BUILTIN_ADMIN_ROLE_UID, // Twenty built-in Admin (the workspace owner)
 ];
 
 /* ----------------------------------------------------------------------------
