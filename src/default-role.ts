@@ -3,6 +3,8 @@ import { defineApplicationRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'tw
 import { CALL_LOG_OBJECT_UID, CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
   MEASUREMENT_OBJECT_UID,
+  PACKAGE_LINE_OBJECT_UID,
+  PACKAGE_OBJECT_UID,
   RATE_CARD_ITEM_OBJECT_UID,
   SITE_VISIT_OBJECT_UID,
 } from 'src/constants/m2-identifiers';
@@ -18,6 +20,11 @@ import {
 } from 'src/constants/m4-identifiers';
 import { MESSAGE_LOG_OBJECT_UID, MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
 import { GOAL_OBJECT_UID, KPI_SNAPSHOT_OBJECT_UID } from 'src/constants/m5-identifiers';
+import {
+  MILESTONE_TEMPLATE_LINE_OBJECT_UID,
+  MILESTONE_TEMPLATE_OBJECT_UID,
+} from 'src/constants/m2-milestone-identifiers';
+import { PAYMENT_MILESTONE_OBJECT_UID } from 'src/constants/m3-payment-milestone-identifiers';
 import {
   APP_DISPLAY_NAME,
   DEFAULT_ROLE_UNIVERSAL_IDENTIFIER,
@@ -116,6 +123,15 @@ export default defineApplicationRole({
       objectUniversalIdentifier: MEASUREMENT_OBJECT_UID,
       canReadObjectRecords: true,
     },
+    // Package + Package Line: read by the generate-quote-from-package function.
+    {
+      objectUniversalIdentifier: PACKAGE_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: PACKAGE_LINE_OBJECT_UID,
+      canReadObjectRecords: true,
+    },
     // Rate Card: read for pricing the auto-draft; seed the working defaults on
     // install (update covers create). Owner/Admin edit the rates in-app as data.
     {
@@ -158,6 +174,23 @@ export default defineApplicationRole({
     // captures (update covers create).
     {
       objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M3 payment milestones: read the active templates + lines (seeded on install)
+    // and create the project's Payment Milestones (update covers create).
+    {
+      objectUniversalIdentifier: MILESTONE_TEMPLATE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: MILESTONE_TEMPLATE_LINE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    {
+      objectUniversalIdentifier: PAYMENT_MILESTONE_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },

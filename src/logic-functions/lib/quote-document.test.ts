@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildPackageQuoteDraft, parsePaymentSplit } from './package-quote';
 import {
+  buildDocumentCharges,
   buildPaymentStages,
   buildQuoteHtml,
   DEFAULT_PAYMENT_SPLIT,
@@ -10,6 +12,74 @@ import {
   inrInWords,
   type QuoteDocument,
 } from './quote-document';
+
+describe('per-quote payment split', () => {
+  it("splits by the quote's stored 50/50", () => {
+    const stages = buildPaymentStages(100000, parsePaymentSplit('50/50', DEFAULT_PAYMENT_SPLIT));
+    expect(stages.map((s) => s.amount)).toEqual([50000, 50000]);
+  });
+
+  it("keeps the document's default stages for a blank or standard stored split", () => {
+    const unchanged = buildPaymentStages(100000);
+    expect(unchanged.map((s) => s.label)).toEqual(DEFAULT_PAYMENT_SPLIT.map((s) => s.label));
+    for (const stored of [null, '', '10/50/35/5']) {
+      expect(buildPaymentStages(100000, parsePaymentSplit(stored, DEFAULT_PAYMENT_SPLIT))).toEqual(unchanged);
+    }
+  });
+});
+
+describe('buildDocumentCharges', () => {
+  const flat = { amount: 5000, label: 'Site & installation' };
+
+  it('emits no charge rows for a FIXED package whose line already equals the grand total', () => {
+    const draft = buildPackageQuoteDraft({
+      pkg: { name: 'Rental', kind: 'FIXED', fixedPriceInr: 350000, paymentSplit: '50/50' },
+      lines: [],
+      rateCard: {} as Parameters<typeof buildPackageQuoteDraft>[0]['rateCard'],
+    });
+    const sections = draftLinesToDocSections(draft.lineDrafts);
+    const woodworkTotal = sections.reduce((t, s) => t + s.subtotal, 0);
+    const charges = buildDocumentCharges({
+      grandTotal: draft.grandTotal,
+      woodworkTotal,
+      servicesTotal: 0,
+      flat,
+    });
+    expect(charges).toBeNull();
+
+    const html = buildQuoteHtml({
+      header: { quoteNumber: 'Q' },
+      sections,
+      woodworkTotal,
+      servicesTotal: 0,
+      grandTotal: draft.grandTotal,
+      charges,
+      paymentStages: buildPaymentStages(draft.grandTotal, parsePaymentSplit('50/50', DEFAULT_PAYMENT_SPLIT)),
+    });
+    expect(html).not.toContain('Site &amp; installation');
+    expect(html).not.toContain('Rounding adjustment');
+    expect(html.match(/<td class="num">50%<\/td>/g)).toHaveLength(2);
+    expect(html).toContain('₹1,75,000');
+  });
+
+  it('treats float noise in the line totals as footed', () => {
+    expect(
+      buildDocumentCharges({ grandTotal: 0.3, woodworkTotal: 0.1, servicesTotal: 0.2, flat }),
+    ).toBeNull();
+  });
+
+  it('keeps the flat charge and adjustment when the grand total differs from the line sum', () => {
+    expect(
+      buildDocumentCharges({ grandTotal: 179000, woodworkTotal: 161100, servicesTotal: 13000, flat }),
+    ).toEqual({ flatCharge: 5000, flatChargeLabel: 'Site & installation', adjustment: -100 });
+  });
+
+  it('shows the gap as an adjustment when there is no flat charge', () => {
+    expect(
+      buildDocumentCharges({ grandTotal: 1100, woodworkTotal: 1000, servicesTotal: 0, flat: null }),
+    ).toEqual({ flatCharge: 0, flatChargeLabel: 'Additional charges', adjustment: 100 });
+  });
+});
 
 describe('buildPaymentStages', () => {
   it('splits a total into the default 10/50/35/5 stages that sum exactly', () => {

@@ -2,6 +2,7 @@ import { defineRole, STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS } from 'twenty-sdk/de
 
 import { CALL_POLICY_OBJECT_UID } from 'src/constants/m1-identifiers';
 import {
+  PACKAGE_LINE_OBJECT_UID,
   PACKAGE_OBJECT_UID,
   RATE_CARD_ITEM_OBJECT_UID,
 } from 'src/constants/m2-identifiers';
@@ -72,6 +73,7 @@ export default defineRole({
     { objectUniversalIdentifier: CALL_POLICY_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, ...rw },
     { objectUniversalIdentifier: PACKAGE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PACKAGE_LINE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_LINE_ITEM_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: MILESTONE_TEMPLATE_OBJECT_UID, ...rw },

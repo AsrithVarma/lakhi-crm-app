@@ -53,6 +53,21 @@ export const QUOTE_STATUS_OPTIONS: SelectOption[] = [
   { id: '7360da20-05b0-4960-a3c5-7ba3e6a1a5a0', value: QuoteStatus.REVISED, label: 'Revised', position: 5, color: 'purple' },
 ];
 
+export const QUOTE_SOURCE_FIELD_UID = '93da8b67-6cd2-4c5a-87bf-9b394f7454ea';
+export const QUOTE_PAYMENT_SPLIT_FIELD_UID = '1e8da3ab-08cb-427f-a556-698f2853442c';
+
+export enum QuoteSource {
+  SITE_VISIT = 'SITE_VISIT',
+  PACKAGE = 'PACKAGE',
+  MANUAL = 'MANUAL',
+}
+
+export const QUOTE_SOURCE_OPTIONS: SelectOption[] = [
+  { id: '765c54a6-c57a-4896-9778-e569d290e65d', value: QuoteSource.SITE_VISIT, label: 'Site visit', position: 0, color: 'green' },
+  { id: '170a21fa-5c48-4668-b3aa-dce514921789', value: QuoteSource.PACKAGE, label: 'Package', position: 1, color: 'purple' },
+  { id: '6c42a290-eb66-4f0c-9b4b-7bec64657249', value: QuoteSource.MANUAL, label: 'Manual', position: 2, color: 'gray' },
+];
+
 export const QUOTE_OPPORTUNITY_FIELD_UID = '211f7d11-ff4d-425b-b1fe-885b7f75a2c4';
 export const OPPORTUNITY_QUOTES_FIELD_UID = '29fc702d-51ca-4a0c-8298-622547ee2bd3';
 export const QUOTE_LINE_ITEMS_FIELD_UID = '911bb190-a446-41ce-bfec-3fd6ae987a9b';
@@ -157,3 +172,41 @@ export const QLI_SECTION_KIND_OPTIONS: SelectOption[] = [
   { id: '4ab9ff89-5cd1-4569-9e43-1bc3f26bb64e', value: QuoteSectionKind.WOODWORK, label: 'Woodwork', position: 0, color: 'blue' },
   { id: '34f488bf-b3dd-43c3-bcf6-bcd41bdfb643', value: QuoteSectionKind.SERVICES, label: 'Services & finishing', position: 1, color: 'sky' },
 ];
+
+/* ----------------------------------------------------------------------------
+ * Generate a quote from a package (authenticated, role-gated POST route).
+ * -------------------------------------------------------------------------- */
+export const QUOTE_FROM_PACKAGE_ROUTE = '/quote-from-package';
+export const QUOTE_FROM_PACKAGE_ROUTE_LOGIC_FUNCTION_UID = '2126e485-95c0-4555-b282-4413c4edd68c';
+/**
+ * Twenty's built-in "Admin" standard role (seeded UUID, `20202020-` convention).
+ * The workspace owner/primary admin holds this role and cannot be reassigned off
+ * it, so the gate honours it directly — otherwise the owner (the most likely
+ * person to generate) could never pass, even with the custom Owner / Admin role.
+ */
+export const BUILTIN_ADMIN_ROLE_UID = '20202020-02c2-43f2-b94d-cab1f2b532eb';
+/** Roles allowed to call it: Designer, Sales Caller, the custom Owner / Admin, and the built-in Admin (src/roles). */
+export const QUOTE_FROM_PACKAGE_ROLE_UIDS: readonly string[] = [
+  'e341eac1-adcd-4040-9c73-749eb7925894', // Designer
+  '1c75e40a-6e2c-4657-8932-5251de053481', // Sales Caller
+  '52a54c26-1763-4139-86a5-b966722f94ab', // Owner / Admin (custom app role)
+  BUILTIN_ADMIN_ROLE_UID, // Twenty built-in Admin (the workspace owner)
+];
+
+/* ----------------------------------------------------------------------------
+ * Active-packages listing route + the Opportunity record-page front component
+ * (Phase 2, Task 5). The front component reads the current opportunity id, lists
+ * active packages via this GET route, and POSTs the role-gated generate route
+ * above. Listing is low-risk, so this route needs only a signed-in user (no role
+ * gate); the generate route enforces Designer / Sales Caller.
+ * -------------------------------------------------------------------------- */
+export const ACTIVE_PACKAGES_ROUTE = '/active-packages';
+export const ACTIVE_PACKAGES_ROUTE_LOGIC_FUNCTION_UID = 'ed694d2d-fb90-4669-97db-717c40f99a1c';
+/** Front component: the Opportunity "Generate quote from package" button/picker. */
+export const QUOTE_FROM_PACKAGE_FRONT_COMPONENT_UID = '4bbafb3f-85b1-4713-bd5d-8dba588e837b';
+/**
+ * Page-layout widget that additively pins the front component onto the STANDARD
+ * Opportunity record page (its home tab) so it is visible without each user
+ * adding it from the widget picker.
+ */
+export const QUOTE_FROM_PACKAGE_WIDGET_UID = '0f834935-8b6a-4322-86e6-e70b714143b3';

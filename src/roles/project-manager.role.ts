@@ -7,6 +7,7 @@ import {
 } from 'src/constants/m1-identifiers';
 import {
   MEASUREMENT_OBJECT_UID,
+  PACKAGE_LINE_OBJECT_UID,
   PACKAGE_OBJECT_UID,
   RATE_CARD_COST_RATE_FIELD_UID,
   RATE_CARD_ITEM_OBJECT_UID,
@@ -72,6 +73,7 @@ export default defineRole({
     { objectUniversalIdentifier: CALL_POLICY_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: RATE_CARD_ITEM_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: PACKAGE_OBJECT_UID, ...ro },
+    { objectUniversalIdentifier: PACKAGE_LINE_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: SITE_VISIT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: MEASUREMENT_OBJECT_UID, ...ro },
     { objectUniversalIdentifier: QUOTE_OBJECT_UID, ...ro },
