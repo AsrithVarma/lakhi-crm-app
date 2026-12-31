@@ -39,3 +39,28 @@ export const selectLatestCompletedVisit = (visits: VisitRow[]): VisitRow | null 
 /** One past the highest existing quote version; a blank version counts as 0. */
 export const nextQuoteVersion = (existing: { version?: number | null }[]): number =>
   Math.max(0, ...existing.map((quote) => quote.version ?? 0)) + 1;
+
+/** What the generate route answers on success. */
+export interface MeasuredGenerateResponse {
+  quoteId?: string | null;
+  linesCreated?: number;
+  linesExpected?: number;
+  unpricedCount?: number;
+}
+
+export type MeasuredResult =
+  | { kind: 'complete' | 'incomplete'; quoteId: string; linesCreated: number; unpricedCount: number; linesExpected?: number }
+  | { kind: 'unconfirmed' };
+
+/**
+ * How to report a success response. Lines are written one by one, so a quote can
+ * exist with some missing: it is complete only when both counts are present and match.
+ */
+export const describeMeasuredResult = (response: MeasuredGenerateResponse | null | undefined): MeasuredResult => {
+  if (!response?.quoteId) return { kind: 'unconfirmed' };
+  const { quoteId, linesCreated, linesExpected, unpricedCount = 0 } = response;
+  const complete = linesCreated !== undefined && linesExpected !== undefined && linesCreated >= linesExpected;
+  return complete
+    ? { kind: 'complete', quoteId, linesCreated, unpricedCount }
+    : { kind: 'incomplete', quoteId, linesCreated: linesCreated ?? 0, linesExpected, unpricedCount };
+};

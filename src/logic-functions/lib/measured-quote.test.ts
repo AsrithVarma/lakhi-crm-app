@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SiteVisitStatus } from 'src/constants/m2-identifiers';
 import { BUILTIN_ADMIN_ROLE_UID } from 'src/constants/m2-quote-identifiers';
 import {
+  describeMeasuredResult,
   canGenerateMeasuredQuote,
   nextQuoteVersion,
   parseMeasuredGenerateBody,
@@ -72,5 +73,27 @@ describe('nextQuoteVersion', () => {
     expect(nextQuoteVersion([])).toBe(1);
     expect(nextQuoteVersion([{ version: 1 }, { version: 2 }])).toBe(3);
     expect(nextQuoteVersion([{ version: null }])).toBe(1);
+  });
+});
+
+describe('describeMeasuredResult', () => {
+  it('is complete only when every expected line was saved', () => {
+    expect(describeMeasuredResult({ quoteId: 'q1', linesCreated: 7, linesExpected: 7, unpricedCount: 1 })).toEqual({
+      kind: 'complete',
+      quoteId: 'q1',
+      linesCreated: 7,
+      unpricedCount: 1,
+    });
+  });
+
+  it('flags a short or unconfirmed line count as incomplete', () => {
+    expect(describeMeasuredResult({ quoteId: 'q1', linesCreated: 3, linesExpected: 7 }).kind).toBe('incomplete');
+    expect(describeMeasuredResult({ quoteId: 'q1', linesCreated: 3 }).kind).toBe('incomplete');
+    expect(describeMeasuredResult({ quoteId: 'q1', linesExpected: 7 }).kind).toBe('incomplete');
+  });
+
+  it('treats a response without a quote id as unconfirmed', () => {
+    expect(describeMeasuredResult({ linesCreated: 7, linesExpected: 7 }).kind).toBe('unconfirmed');
+    expect(describeMeasuredResult(null).kind).toBe('unconfirmed');
   });
 });

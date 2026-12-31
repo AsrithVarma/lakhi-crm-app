@@ -1,7 +1,7 @@
 /**
  * Phase 2 — Generate a DRAFT quote from site visit measurements, on demand.
  *
- *   POST /quote-from-measurements  { opportunityId }  → { quoteId, linesCreated, unpricedCount }
+ *   POST /quote-from-measurements  { opportunityId }  → { quoteId, linesCreated, linesExpected, unpricedCount }
  *
  * Auth: the same roles as the package generator (403 otherwise). Prices the
  * measurements of the opportunity's most recent completed Site Visit with the
@@ -130,7 +130,13 @@ export default defineLogicFunction({
         if (id) linesCreated += 1;
       }
 
-      return json(201, { quoteId, linesCreated, unpricedCount: draft.unpricedCount });
+      // linesExpected lets the caller tell a partly written quote from a complete one.
+      return json(201, {
+        quoteId,
+        linesCreated,
+        linesExpected: draft.lineDrafts.length,
+        unpricedCount: draft.unpricedCount,
+      });
     } catch (err) {
       console.error('[quote-from-measurements] error', err instanceof Error ? err.message : String(err));
       return json(500, { error: 'could not generate the quote' });
