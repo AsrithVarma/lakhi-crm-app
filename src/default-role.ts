@@ -19,6 +19,7 @@ import {
   PROJECT_PLAN_TEMPLATE_OBJECT_UID,
 } from 'src/constants/m4-identifiers';
 import { MESSAGE_LOG_OBJECT_UID, MESSAGE_TEMPLATE_OBJECT_UID } from 'src/constants/m6-identifiers';
+import { GOAL_OBJECT_UID, KPI_SNAPSHOT_OBJECT_UID } from 'src/constants/m5-identifiers';
 import {
   MILESTONE_TEMPLATE_LINE_OBJECT_UID,
   MILESTONE_TEMPLATE_OBJECT_UID,
@@ -160,6 +161,19 @@ export default defineApplicationRole({
     // the quote document's scope block; seed the defaults on install.
     {
       objectUniversalIdentifier: SCOPE_TEMPLATE_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M5 KPI engine — Goal: read targets and write back the rolled-up actual.
+    {
+      objectUniversalIdentifier: GOAL_OBJECT_UID,
+      canReadObjectRecords: true,
+      canUpdateObjectRecords: true,
+    },
+    // M5 KPI engine — KPI Snapshot: read to upsert, create/update the dated
+    // captures (update covers create).
+    {
+      objectUniversalIdentifier: KPI_SNAPSHOT_OBJECT_UID,
       canReadObjectRecords: true,
       canUpdateObjectRecords: true,
     },
